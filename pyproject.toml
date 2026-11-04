@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-qa"
+version = "0.1.0"
+description = "Agent QA logiciel : scenarios Playwright, detection d'anomalies et rapports"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright==1.62.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agent*", "api*", "ui*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "."
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["playwright", "playwright.*"]
+ignore_missing_imports = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

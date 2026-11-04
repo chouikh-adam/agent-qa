@@ -1,0 +1,5 @@
+# Outils de qualite du TP1 : versions epinglees pour un resultat reproductible.
+ruff==0.17.3
+mypy==2.4.1
+pytest-cov==7.1.0
+pre-commit==4.7.0

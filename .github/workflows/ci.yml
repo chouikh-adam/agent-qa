@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  tp1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Environnement virtuel et dependances
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Diagnostic
+        run: . .venv/bin/activate && python scripts/check_setup.py
+      - name: ruff
+        run: . .venv/bin/activate && ruff check .
+      - name: mypy
+        run: . .venv/bin/activate && mypy agent
+      - name: Tests
+        run: . .venv/bin/activate && python -m pytest -q
