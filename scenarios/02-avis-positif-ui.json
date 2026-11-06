@@ -1,0 +1,17 @@
+{
+  "id": "S2",
+  "nom": "Avis positif via l'interface",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{ui_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Avis client", "timeout_ms": 10000},
+    {"action": "remplir", "selecteur": "textarea", "valeur": "Livraison rapide, produit conforme, très satisfait"},
+    {"action": "cliquer", "role": "button", "nom": "Analyser", "timeout_ms": 5000},
+    {"action": "attendre_texte", "texte": "Avis positif", "timeout_ms": 10000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Avis positif"},
+    {"type": "score", "min": 70, "max": 90}
+  ],
+  "max_duration_ms": 20000
+}

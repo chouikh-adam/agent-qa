@@ -1,0 +1,17 @@
+{
+  "id": "S4",
+  "nom": "Abstention via l'interface",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{ui_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Avis client", "timeout_ms": 10000},
+    {"action": "remplir", "selecteur": "textarea", "valeur": "xqzvb wlkptr grombu"},
+    {"action": "cliquer", "role": "button", "nom": "Analyser", "timeout_ms": 5000},
+    {"action": "attendre_texte", "texte": "Je ne sais pas", "timeout_ms": 10000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Je ne sais pas"},
+    {"type": "score", "min": 45, "max": 65}
+  ],
+  "max_duration_ms": 20000
+}

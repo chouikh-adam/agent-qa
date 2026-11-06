@@ -12,6 +12,7 @@ build/
 # Rapports generes (les captures du journal restent versionnees dans docs/captures/)
 reports/*
 !reports/.gitkeep
+!reports/metrics.json
 
 # Caches
 .pytest_cache/

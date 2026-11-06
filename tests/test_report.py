@@ -1,0 +1,57 @@
+"""Tests des metriques et de l'ecriture du rapport."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from agent import checks, report
+from agent.runner import ResultatScenario
+
+
+def _resultat(identifiant: str, duree_ms: int, anomalies: list[checks.Anomalie]) -> ResultatScenario:
+    return ResultatScenario(
+        scenario_id=identifiant,
+        nom=identifiant,
+        type="ui",
+        conforme=not anomalies,
+        anomalies=anomalies,
+        duree_ms=duree_ms,
+    )
+
+
+def test_metriques_detection_et_faux_positifs() -> None:
+    sains = [_resultat(f"S{numero}", 1000, []) for numero in range(1, 7)]
+    fautifs = [
+        _resultat("P1", 1000, [checks.Anomalie(checks.ERREUR_HTTP, "500")]),
+        _resultat("P2", 1000, []),
+    ]
+    durees_18 = [1000] * 6 + [2000] * 12
+    metriques = report.calculer_metriques(
+        sains,
+        fautifs,
+        total_pannes=2,
+        total_sains=18,
+        faux_positifs=0,
+        p95_ms=1500,
+        durees_toutes_executions_ms=durees_18,
+    )
+    assert metriques["detections"] == 1
+    assert metriques["taux_detection"] == 0.5
+    assert metriques["faux_positifs"] == 0
+    assert metriques["duree_totale_ms"] == 6000
+    assert metriques["duree_moyenne_ms"] == 1000
+    assert metriques["duree_moyenne_toutes_executions_ms"] == 1666
+    assert report.verifier_criteres(metriques) == {
+        "detection": False,
+        "faux_positifs": True,
+        "duree_totale": True,
+        "p95": True,
+    }
+
+
+def test_ecriture_et_lecture_rapport(tmp_path: Path) -> None:
+    resultats = [_resultat("S1", 123, [])]
+    chemin = tmp_path / "rapport.json"
+    rapport = report.ecrire_rapport(resultats, chemin)
+    assert chemin.is_file()
+    assert rapport["resultats"][0]["id"] == "S1"
+    assert report.charger_rapport(chemin)["resultats"][0]["duree_ms"] == 123

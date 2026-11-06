@@ -1,10 +1,10 @@
-# Journal de bord (travail individuel) — TP1
+# Journal de bord (travail individuel) — TP1 et TP2
 
 **Module** : Développement et déploiement d'applications intelligentes.
 **Auteur** : Adam Chouikh.
 **Dépôt** : `C:\Users\user\Desktop\PRojet_dev\agent-qa`.
 **Application cible** : `sentiment-app`, utilisée en lecture seule.
-**Statut** : TP1, brouillon à relire par Adam.
+**Statut** : TP1 et TP2, brouillon à relire par Adam.
 
 > **Brouillon à relire par Adam.**
 
@@ -251,12 +251,166 @@ Tout est en place.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+## TP2 : évaluer l'agent sur des scénarios et des pannes
+
+### T8 — Contrat des six scénarios
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_scenarios.py -q
+```
+
+**Attendu** : les six fichiers `scenarios/*.json` sont valides, les identifiants sont uniques et une action ou un attendu inconnu est refusé.
+
+**Obtenu** :
+
+```text
+...........                                                              [100%]
+11 passed in 0.05s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les scénarios S1 à S6 reprennent exactement les six cas du cadrage : santé API, avis positif, avis négatif, abstention, texte refusé et lot CSV. Le validateur vérifie aussi les clés obligatoires et refuse les doublons.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T9 — Comparaisons et rapport
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_checks.py tests\test_report.py -q
+```
+
+**Attendu** : les comparaisons de statut, JSON, texte, score et durée produisent les bons types d'anomalie ; les métriques et le rapport JSON sont calculés sans valeur inventée.
+
+**Obtenu** :
+
+```text
+.............                                                            [100%]
+13 passed in 0.13s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests couvrent `erreur_http`, `page_cassee`, `element_absent`, `contenu_inattendu` et `lenteur`, ainsi que l'écriture et la relecture d'un rapport. Les cas ajoutés isolent `verifier_score` (valeur dans la plage, hors plage, absente) et `verifier_champ_json` (champ `model` absent).
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T10 — Évaluation réelle des scénarios et des quinze pannes
+
+```powershell
+.venv\Scripts\python scripts\evaluer_agent.py
+```
+
+**Attendu** : six scénarios nominaux conformes sur trois exécutions, quinze pannes détectées, zéro faux positif et les critères respectés sur chaque run.
+
+**Obtenu** :
+
+| Run | Détection | Faux positifs | Durée totale, 1re rép. | Moyenne 1re rép. | Moyenne 18 exéc. | p95 | Critères |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 1 | 15/15 (100 %) | 0/18 (0 %) | 14 441 ms | 2 406 ms | 2 238 ms | 3 680 ms | Tous OK |
+| 2 | 15/15 (100 %) | 0/18 (0 %) | 13 612 ms | 2 268 ms | 2 472 ms | 3 571 ms | Tous OK |
+| 3 | 15/15 (100 %) | 9/18 (50 %) | 33 522 ms | 5 587 ms | 5 570 ms | 10 408 ms | `faux_positifs` : ÉCHEC |
+
+Les quinze pannes sont détectées avec les mêmes types sur les trois runs :
+`http_500_health`, `http_500_positive`, `http_500_negative`, `http_500_abstention`,
+`http_500_lot`, `page_cassee`, `selecteur_absent`, `mauvais_label_positive`,
+`mauvais_label_negative`, `json_invalide_positive`, `score_limite_haut`,
+`health_modele_absent`, `lot_resume_incomplet`, `lenteur_api`, `lenteur_ui`.
+
+En revanche, les verdicts nominaux ne sont pas identiques : le run 3 signale neuf lenteurs
+sur S2, S3, S4, S5 et S6, entre 6 486 et 10 408 ms. Le critère de faux positifs et la
+reproductibilité ne sont donc pas satisfaits.
+
+Extrait réel du run 3, dernier run terminé et présent dans `reports/metrics.json` :
+
+```text
+Metriques
+  detection          : 15/15 (100%)
+  faux positifs      : 9/18 (50%)
+  duree totale       : 33522 ms
+  duree moyenne 1re  : 5587 ms
+  duree moyenne 18   : 5570 ms
+  p95                : 10408 ms
+
+Criteres
+     detection : OK
+  faux_positifs : ECHEC
+  duree_totale : OK
+           p95 : OK
+```
+
+- [ ] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les runs 1 et 2 sont conformes, mais le run 3 ne l'est
+> pas : 9/18 faux positifs (50 %) et verdicts nominaux différents. Aucun seuil n'a été
+> modifié après l'ajout des cinq pannes. Une première tentative du run 3 a dépassé 300 s et
+> a été interrompue sans rapport ; le run 3 a été relancé et a produit la sortie ci-dessus.
+> Le détail est dans `docs/tp2-evaluation.md` et `reports/evaluation.json`.
+
+Captures :
+
+```text
+docs\captures\tp2-t1-avis-positif.png       34 057 octets
+docs\captures\tp2-t2-avis-negatif.png       31 923 octets
+docs\captures\tp2-t3-abstention.png         36 599 octets
+docs\captures\tp2-t4-texte-refuse.png       30 976 octets
+docs\captures\tp2-t5-lot-csv.png            69 296 octets
+docs\captures\tp2-t6-panne-page-cassee.png  10 425 octets
+```
+
+### T11 — Qualité statique et suite complète
+
+```powershell
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+.venv\Scripts\python -m pytest -q
+```
+
+**Attendu** : aucune remarque de ruff, aucune erreur de typage et tous les tests passent.
+
+**Obtenu** :
+
+```text
+All checks passed!
+Success: no issues found in 7 source files
+............................................                             [100%]
+44 passed in 79.62s (0:01:19)
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La suite passe de 20 à 44 tests avec les scénarios, les
+> comparaisons, les métriques et les nouveaux cas `verifier_score` / `verifier_champ_json`.
+> Le smoke test réel reste inclus. `mypy agent` couvre les sept fichiers du paquet `agent`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+## Bilan du TP2
+
+> **Brouillon à relire par Adam.** Les quinze pannes sont détectées sur les trois runs avec
+> les mêmes types. Les runs 1 et 2 donnent `0/18` faux positifs, mais le run 3 donne `9/18`
+> faux positifs (50 %) avec des lenteurs UI de 6 486 à 10 408 ms pour un seuil de 6 000 ms.
+> La reproductibilité n'est donc pas satisfaite sous charge. Aucun seuil ni aucune
+> vérification de `checks.py` n'a été modifié après l'ajout des cinq pannes ; le run 3 est
+> reporté tel quel.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
 |---|---|---|---|
 | `.venv\Scripts\python -m pip install "playwright==1.62.1"` | `ERROR: Could not find a version that satisfies the requirement playwright==1.62.1` | La version 1.62.1 existe pour `playwright-core` (npm) mais pas pour le paquet Python ; PyPI propose 1.62.0. | Installation de `playwright==1.62.0`, puis `playwright install --dry-run chromium` a confirmé Chromium v1234. |
 | `.venv\Scripts\python -m pytest -q` | `AttributeError: module 'playwright' has no attribute '__version__'` | Le module `playwright` n'expose pas `__version__`. | Le test lit la version avec `importlib.metadata.version("playwright")` ; la suite repasse à `20 passed`. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` | `S2 \| ANOMALIE \| 5116 ms \| lenteur ... seuil 5000 ms` | Le premier lancement du navigateur dépasse le seuil UI de 5 000 ms alors que la page est conforme. | Le seuil UI passe à 6 000 ms ; la panne `lenteur_ui` reste détectée à 7 680 ms et la réexécution donne `0/18` faux positif. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` (tentative du run 3) | Aucune sortie terminée après 300 s | Cause non établie ; blocage transitoire possible de Chromium ou d'un processus pendant l'évaluation. | Relance avec `python -u` ; le run 3 se termine et produit la sortie reportée. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` (run 3) | `faux positifs : 9/18 (50%)`, lenteurs UI de 6 486 à 10 408 ms | Charge de la machine : le seuil UI de 6 000 ms est dépassé sur neuf scénarios nominaux. | Aucun seuil modifié ; le résultat est reporté tel quel et le seuil est documenté comme fragile. |
 
 ## Bilan du TP1
 

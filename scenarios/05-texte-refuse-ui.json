@@ -1,0 +1,16 @@
+{
+  "id": "S5",
+  "nom": "Texte refuse via l'interface",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{ui_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Avis client", "timeout_ms": 10000},
+    {"action": "remplir", "selecteur": "textarea", "valeur": "   "},
+    {"action": "cliquer", "role": "button", "nom": "Analyser", "timeout_ms": 5000},
+    {"action": "attendre_texte", "texte": "Texte refusé", "timeout_ms": 10000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Texte refusé"}
+  ],
+  "max_duration_ms": 20000
+}

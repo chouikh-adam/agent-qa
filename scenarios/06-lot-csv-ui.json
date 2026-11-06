@@ -1,0 +1,18 @@
+{
+  "id": "S6",
+  "nom": "Lot CSV via l'interface",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{ui_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Avis client", "timeout_ms": 10000},
+    {"action": "cliquer", "role": "tab", "nom": "Un fichier d'avis", "timeout_ms": 5000},
+    {"action": "televerser", "selecteur": "input[type=\"file\"]", "fichier": "data/avis_exemple.csv", "timeout_ms": 10000},
+    {"action": "attendre_texte", "texte": "INDETERMINE", "timeout_ms": 30000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "INDETERMINE"},
+    {"type": "texte_visible", "texte": "NEGATIVE"},
+    {"type": "texte_visible", "texte": "POSITIVE"}
+  ],
+  "max_duration_ms": 20000
+}

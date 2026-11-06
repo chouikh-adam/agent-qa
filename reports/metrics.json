@@ -1,0 +1,62 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "detections": 15,
+      "total_pannes": 15,
+      "taux_detection": 1.0,
+      "faux_positifs": 0,
+      "total_scenarios_sains": 18,
+      "taux_faux_positifs": 0.0,
+      "duree_totale_ms": 14441,
+      "duree_moyenne_ms": 2406,
+      "duree_moyenne_toutes_executions_ms": 2238,
+      "p95_ms": 3680
+    },
+    {
+      "run": 2,
+      "detections": 15,
+      "total_pannes": 15,
+      "taux_detection": 1.0,
+      "faux_positifs": 0,
+      "total_scenarios_sains": 18,
+      "taux_faux_positifs": 0.0,
+      "duree_totale_ms": 13612,
+      "duree_moyenne_ms": 2268,
+      "duree_moyenne_toutes_executions_ms": 2472,
+      "p95_ms": 3571
+    },
+    {
+      "run": 3,
+      "detections": 15,
+      "total_pannes": 15,
+      "taux_detection": 1.0,
+      "faux_positifs": 9,
+      "total_scenarios_sains": 18,
+      "taux_faux_positifs": 0.5,
+      "duree_totale_ms": 33522,
+      "duree_moyenne_ms": 5587,
+      "duree_moyenne_toutes_executions_ms": 5570,
+      "p95_ms": 10408
+    }
+  ],
+  "resume": {
+    "detection_min": 15,
+    "detection_max": 15,
+    "taux_detection_min": 1.0,
+    "taux_detection_max": 1.0,
+    "faux_positifs_min": 0,
+    "faux_positifs_max": 9,
+    "taux_faux_positifs_min": 0.0,
+    "taux_faux_positifs_max": 0.5,
+    "duree_totale_min_ms": 13612,
+    "duree_totale_mediane_ms": 14441,
+    "duree_totale_max_ms": 33522
+  },
+  "seuils": {
+    "detection": 0.9,
+    "faux_positifs": 0.1,
+    "duree_totale_ms": 120000,
+    "p95_ms": 25000
+  }
+}

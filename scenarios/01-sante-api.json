@@ -1,0 +1,15 @@
+{
+  "id": "S1",
+  "nom": "Sante de l'API",
+  "type": "api",
+  "etapes": [
+    {"action": "get", "url": "{api_url}/health"}
+  ],
+  "attendus": [
+    {"type": "status", "valeur": 200},
+    {"type": "json_valide"},
+    {"type": "json_champ", "champ": "status", "valeur": "OK"},
+    {"type": "json_champ", "champ": "model", "contient": "tfidf"}
+  ],
+  "max_duration_ms": 2000
+}

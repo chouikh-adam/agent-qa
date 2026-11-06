@@ -1,0 +1,17 @@
+{
+  "id": "S3",
+  "nom": "Avis negatif via l'interface",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{ui_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Avis client", "timeout_ms": 10000},
+    {"action": "remplir", "selecteur": "textarea", "valeur": "Produit cassé et service injoignable, à fuir"},
+    {"action": "cliquer", "role": "button", "nom": "Analyser", "timeout_ms": 5000},
+    {"action": "attendre_texte", "texte": "Avis négatif", "timeout_ms": 10000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Avis négatif"},
+    {"type": "score", "min": 70, "max": 90}
+  ],
+  "max_duration_ms": 20000
+}
