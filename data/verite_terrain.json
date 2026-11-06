@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "date_verification": "2026-11-06",
+  "principe": "Seuls les défauts visibles, documentés dans le code officiel consulté et vérifiés sur le site live, sont comptés. Une cible indisponible est signalée comme telle et n'est pas remplacée par une panne synthétique.",
+  "sources": {
+    "sauce_demo": {
+      "depot": "https://github.com/saucelabs/sample-app-web",
+      "commit": "d5cd655fa8a974f4ddb6fde2868586e0084211d2",
+      "licence": "MIT"
+    },
+    "the_internet": {
+      "depot": "https://github.com/saucelabs/the-internet",
+      "commit": "4c99244dfbfb89adc39ff01301784e5e92c709bb",
+      "licences": ["Apache-2.0", "MIT"]
+    }
+  },
+  "defauts": [
+    {
+      "id": "D01",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Images produit remplacées par sl-404",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "116-119",
+      "attendu": "Les six images produit se chargent normalement.",
+      "detection": "Au moins une image de la liste contient sl-404.",
+      "scenario": "P1"
+    },
+    {
+      "id": "D02",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Tri Z-A sans effet",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "47-50",
+      "attendu": "Le tri Z-A réordonne les produits.",
+      "detection": "Après choix de Name (Z to A), l'ordre des noms reste identique à l'ordre initial.",
+      "scenario": "P1"
+    },
+    {
+      "id": "D03",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Ajout au panier impossible pour un identifiant impair",
+      "fichier": "src/components/InventoryListItem.jsx",
+      "lignes": "34-38",
+      "attendu": "Le produit ajouté apparaît dans le panier.",
+      "detection": "Après clic sur Add to cart du produit d'identifiant 1 (Bolt T-Shirt), le badge panier reste absent ou à zéro.",
+      "scenario": "P1"
+    },
+    {
+      "id": "D04",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Retrait du panier sans effet pour un identifiant pair",
+      "fichier": "src/components/InventoryListItem.jsx",
+      "lignes": "58-62",
+      "attendu": "Remove retire l'article et met à jour le badge.",
+      "detection": "Après ajout puis Remove dans la liste d'inventaire, le badge reste à 1 et le bouton reste Remove.",
+      "scenario": "P1"
+    },
+    {
+      "id": "D05",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Le nom de famille écrase le prénom au checkout",
+      "fichier": "src/pages/CheckOutStepOne.jsx",
+      "lignes": "26-28",
+      "attendu": "First Name et Last Name conservent les valeurs saisies.",
+      "detection": "Après saisie de First Name puis Last Name, First Name vaut la valeur du nom et Last Name est vide ; la suite est bloquée.",
+      "scenario": "P2"
+    },
+    {
+      "id": "D06",
+      "cible": "sauce_demo",
+      "utilisateur": "problem_user",
+      "titre": "Lien produit décalé vers l'identifiant suivant",
+      "fichier": "src/components/InventoryListItem.jsx",
+      "lignes": "74-77",
+      "attendu": "Le lien du produit d'identifiant 0 ouvre ce produit.",
+      "detection": "Le clic sur le lien du produit Bike Light ouvre une URL id=1 et le nom Bolt T-Shirt.",
+      "scenario": "P1"
+    },
+    {
+      "id": "D07",
+      "cible": "sauce_demo",
+      "utilisateur": "error_user",
+      "titre": "Alerte au tri des produits",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "51-59",
+      "attendu": "Le tri Z-A s'applique sans alerte.",
+      "detection": "Une boîte de dialogue contient Sorting is broken! This error has been reported to Backtrace.",
+      "scenario": "E1"
+    },
+    {
+      "id": "D08",
+      "cible": "sauce_demo",
+      "utilisateur": "error_user",
+      "titre": "Ajout au panier en erreur pour un identifiant impair",
+      "fichier": "src/components/InventoryListItem.jsx",
+      "lignes": "39-43",
+      "attendu": "Le produit ajouté apparaît dans le panier.",
+      "detection": "Une pageerror contient Failed to add item to the cart. et le badge panier reste absent ou à zéro.",
+      "scenario": "E1"
+    },
+    {
+      "id": "D09",
+      "cible": "sauce_demo",
+      "utilisateur": "error_user",
+      "titre": "Description produit absente sur la fiche",
+      "fichier": "src/pages/InventoryItem.jsx",
+      "lignes": "184-205",
+      "attendu": "La fiche produit affiche une description ou le fallback prévu.",
+      "detection": "Aucun élément inventory-item-desc n'est rendu sur la fiche produit.",
+      "scenario": "E1"
+    },
+    {
+      "id": "D10",
+      "cible": "sauce_demo",
+      "utilisateur": "visual_user",
+      "titre": "Première image produit remplacée par sl-404",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "116-119",
+      "attendu": "Toutes les images produit se chargent.",
+      "detection": "Au moins une image de la liste contient sl-404.",
+      "scenario": "V1"
+    },
+    {
+      "id": "D11",
+      "cible": "sauce_demo",
+      "utilisateur": "visual_user",
+      "titre": "Prix produit aléatoires",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "122",
+      "attendu": "Les prix restent ceux du catalogue.",
+      "detection": "Au moins un prix n'appartient pas au catalogue canonique.",
+      "scenario": "V1"
+    },
+    {
+      "id": "D12",
+      "cible": "sauce_demo",
+      "utilisateur": "visual_user",
+      "titre": "Noms de produits alignés à droite",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "123",
+      "attendu": "Les noms de produits restent alignés normalement.",
+      "detection": "Deux éléments inventory_item_name portent la classe align_right.",
+      "scenario": "V1"
+    },
+    {
+      "id": "D13",
+      "cible": "sauce_demo",
+      "utilisateur": "visual_user",
+      "titre": "Bouton du dernier produit désaligné",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "124",
+      "attendu": "Les boutons d'ajout restent alignés.",
+      "detection": "Un bouton porte la classe btn_inventory_misaligned.",
+      "scenario": "V1"
+    },
+    {
+      "id": "D14",
+      "cible": "sauce_demo",
+      "utilisateur": "visual_user",
+      "titre": "Bouton checkout visuellement cassé",
+      "fichier": "src/pages/Cart.jsx",
+      "lignes": "15-17",
+      "attendu": "Le bouton checkout garde son apparence normale.",
+      "detection": "Le bouton checkout porte la classe btn_visual_failure.",
+      "scenario": "V2"
+    },
+    {
+      "id": "D15",
+      "cible": "sauce_demo",
+      "utilisateur": "performance_glitch_user",
+      "titre": "Chargement de l'inventaire ralenti de cinq secondes",
+      "fichier": "src/pages/Inventory.jsx",
+      "lignes": "34-36",
+      "attendu": "L'inventaire s'affiche sans délai artificiel.",
+      "detection": "Le délai entre le clic de connexion et l'inventaire est supérieur ou égal à 5 secondes.",
+      "scenario": "G1"
+    },
+    {
+      "id": "D16",
+      "cible": "the_internet",
+      "utilisateur": "anonyme",
+      "titre": "Deux images cassées sur Broken Images",
+      "fichier": "views/broken_images.erb",
+      "lignes": "10-12",
+      "attendu": "Les images de la page se chargent ou sont signalées comme cassées.",
+      "detection": "Au moins une image a naturalWidth égal à zéro.",
+      "scenario": "I1"
+    },
+    {
+      "id": "D17",
+      "cible": "the_internet",
+      "utilisateur": "anonyme",
+      "titre": "Requête lente sur /slow_external",
+      "fichier": "views/slow.erb",
+      "lignes": "1-7",
+      "attendu": "La page répond sans délai artificiel.",
+      "detection": "La requête dure au moins 20 secondes ou renvoie un statut supérieur ou égal à 500.",
+      "scenario": "I2"
+    }
+  ],
+  "controles": [
+    {
+      "id": "C01",
+      "cible": "sauce_demo",
+      "utilisateur": "standard_user",
+      "titre": "Inventaire et tri sains",
+      "attendu": "Six produits, images non cassées, tri Z-A effectif, ajout du produit Bike Light effectif.",
+      "scenario": "S1"
+    },
+    {
+      "id": "C02",
+      "cible": "sauce_demo",
+      "utilisateur": "standard_user",
+      "titre": "Panier et formulaire checkout sains",
+      "attendu": "Article présent, bouton checkout normal, prénom et nom conservés, sous-total 9,99 $.",
+      "scenario": "S2"
+    },
+    {
+      "id": "C03",
+      "cible": "the_internet",
+      "utilisateur": "anonyme",
+      "titre": "Accueil sain",
+      "attendu": "Statut 200, titre The Internet et message d'accueil présents.",
+      "scenario": "I0"
+    },
+    {
+      "id": "C04",
+      "cible": "sentiment_app",
+      "utilisateur": "anonyme",
+      "titre": "Contrat API sur 500 avis Allociné",
+      "attendu": "500 réponses valides, label autorisé, score dans [0, 1], abstention cohérente avec le seuil 0,60.",
+      "scenario": "A1"
+    },
+    {
+      "id": "C05",
+      "cible": "sentiment_app",
+      "utilisateur": "anonyme",
+      "titre": "Contrat UI sur un avis Allociné",
+      "attendu": "Un avis réel est accepté, un verdict autorisé et une confiance cohérente sont affichés.",
+      "scenario": "A2"
+    }
+  ]
+}

@@ -55,3 +55,32 @@ def test_ecriture_et_lecture_rapport(tmp_path: Path) -> None:
     assert chemin.is_file()
     assert rapport["resultats"][0]["id"] == "S1"
     assert report.charger_rapport(chemin)["resultats"][0]["duree_ms"] == 123
+
+
+def test_enregistrer_run_conserve_l_historique(tmp_path: Path) -> None:
+    chemin = tmp_path / "metrics.json"
+    seuils = {"detection": 0.9, "faux_positifs": 0.1}
+    runs = [
+        {"detections": 2, "taux_detection": 0.5, "faux_positifs": 0,
+         "taux_faux_positifs": 0.0, "duree_totale_ms": 100},
+        {"detections": 3, "taux_detection": 0.75, "faux_positifs": 1,
+         "taux_faux_positifs": 0.1, "duree_totale_ms": 300},
+        {"detections": 4, "taux_detection": 1.0, "faux_positifs": 0,
+         "taux_faux_positifs": 0.0, "duree_totale_ms": 200},
+    ]
+    for run in runs:
+        resultat = report.enregistrer_run(chemin, {**run, "seuils": seuils})
+
+    assert resultat["runs"] == [
+        {**run, "numero": numero} for numero, run in enumerate(runs, start=1)
+    ]
+    assert resultat["resume"]["nombre_runs"] == 3
+    assert resultat["resume"]["detection_min"] == 2
+    assert resultat["resume"]["detection_mediane"] == 3
+    assert resultat["resume"]["detection_max"] == 4
+    assert resultat["resume"]["faux_positifs_mediane"] == 0
+    assert resultat["resume"]["duree_totale_ms_min"] == 100
+    assert resultat["resume"]["duree_totale_ms_mediane"] == 200
+    assert resultat["resume"]["duree_totale_ms_max"] == 300
+    assert resultat["seuils"] == seuils
+    assert "seuils" not in resultat["runs"][0]

@@ -1,4 +1,4 @@
-"""Evaluation TP2 : scenarios nominaux, pannes injectees, metriques reelles."""
+"""Evaluation TP2 sur avis Allocine reels et cibles externes documentees."""
 from __future__ import annotations
 
 import json
@@ -16,38 +16,18 @@ from typing import Any
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-from agent import checks, config  # noqa: E402
-from agent.report import calculer_metriques, maintenant_iso, verifier_criteres  # noqa: E402
-from agent.runner import ResultatScenario, executer_scenario  # noqa: E402
-from agent.scenarios import charger_scenarios  # noqa: E402
-from tests.fixtures.serveur_fautif import ServeurFautif  # noqa: E402
-
-CAPTURES = {
-    "S2": "tp2-t1-avis-positif.png",
-    "S3": "tp2-t2-avis-negatif.png",
-    "S4": "tp2-t3-abstention.png",
-    "S5": "tp2-t4-texte-refuse.png",
-    "S6": "tp2-t5-lot-csv.png",
-}
-CAPTURE_PANNE = "tp2-t6-panne-page-cassee.png"
-
-PLAN_PANNES: tuple[tuple[str, str, str], ...] = (
-    ("http_500_health", "S1", "api"),
-    ("http_500_positive", "S2", "ui"),
-    ("http_500_negative", "S3", "ui"),
-    ("http_500_abstention", "S4", "ui"),
-    ("http_500_lot", "S6", "ui"),
-    ("page_cassee", "S2", "ui"),
-    ("selecteur_absent", "S2", "ui"),
-    ("mauvais_label_positive", "S2", "ui"),
-    ("mauvais_label_negative", "S3", "ui"),
-    ("json_invalide_positive", "S2", "ui"),
-    ("score_limite_haut", "S2", "ui"),
-    ("health_modele_absent", "S1", "api"),
-    ("lot_resume_incomplet", "S6", "ui"),
-    ("lenteur_api", "S1", "api"),
-    ("lenteur_ui", "S2", "ui"),
+from agent import app_locale, checks, cibles, config  # noqa: E402
+from agent.report import (  # noqa: E402
+    calculer_metriques,
+    enregistrer_run,
+    maintenant_iso,
+    verifier_criteres,
 )
+from agent.runner import ResultatScenario  # noqa: E402
+
+AVIS_PATH = config.ROOT / "data" / "allocine_test_500.csv"
+VERITE_PATH = config.ROOT / "data" / "verite_terrain.json"
+NOMBRE_RUNS = 3
 
 
 def port_libre() -> int:
@@ -70,7 +50,9 @@ def attendre(url: str, timeout_s: float = 90.0) -> None:
     raise RuntimeError(f"{url} indisponible apres {timeout_s:.0f}s : {derniere_erreur}")
 
 
-def demarrer(commande: list[str], cwd: Path, env: dict[str, str], journal: Any) -> subprocess.Popen[bytes]:
+def demarrer(
+    commande: list[str], cwd: Path, env: dict[str, str], journal: Any
+) -> subprocess.Popen[bytes]:
     drapeaux = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     return subprocess.Popen(
         commande,
@@ -100,75 +82,123 @@ def p95(valeurs: list[int]) -> int:
     return sorted(valeurs)[index]
 
 
-def executer_nominaux(
-    scenarios: list[dict[str, Any]],
+def executer_une_evaluation(
+    numero: int,
     api_url: str,
     ui_url: str,
-    repetitions: int = 3,
-) -> list[list[ResultatScenario]]:
-    resultats: list[list[ResultatScenario]] = []
-    for numero in range(1, repetitions + 1):
-        execution: list[ResultatScenario] = []
-        for scenario in scenarios:
-            identifiant = str(scenario["id"])
-            capture = CAPTURES.get(identifiant)
-            chemin = config.DOCS_CAPTURES_DIR / capture if capture else None
-            if numero > 1:
-                chemin = None
-            execution.append(
-                executer_scenario(
-                    scenario,
-                    api_url=api_url,
-                    ui_url=ui_url,
-                    capture_path=chemin,
-                    dossier_cible=config.SENTIMENT_APP_DIR,
-                )
-            )
-        resultats.append(execution)
-        print(f"\nExecution nominale {numero}/{repetitions}")
-        for resultat in execution:
-            etat = "conforme" if resultat.conforme else "ANOMALIE"
-            print(
-                f"  {resultat.scenario_id:>3} | {etat:>9} | "
-                f"{resultat.duree_ms:>6} ms | {checks.resumer(resultat.anomalies)}"
-            )
-    return resultats
+    avis: list[dict[str, str]],
+) -> tuple[dict[str, Any], dict[str, Any], list[ResultatScenario], list[ResultatScenario]]:
+    debut = time.perf_counter()
+    defauts, controles = cibles.executer_cibles_reelles(VERITE_PATH)
+    capture = config.DOCS_CAPTURES_DIR / "tp2-allocs-ui.png" if numero == 1 else None
+    controles.extend(
+        [
+            app_locale.evaluer_contrat_api(api_url, avis),
+            app_locale.evaluer_contrat_ui(ui_url, avis[0], capture_path=capture),
+        ]
+    )
+    defauts_testes = [resultat for resultat in defauts if resultat.details.get("teste", True)]
+    controles_testes = [
+        resultat for resultat in controles if resultat.details.get("teste", True)
+    ]
+    faux_positifs = sum(1 for resultat in controles_testes if not resultat.conforme)
+    durees = [resultat.duree_ms for resultat in controles_testes]
+    metriques = calculer_metriques(
+        controles_testes,
+        defauts_testes,
+        total_pannes=len(defauts_testes),
+        total_sains=len(controles_testes),
+        faux_positifs=faux_positifs,
+        p95_ms=p95(durees),
+        durees_toutes_executions_ms=durees,
+    )
+    metriques["genere_le"] = maintenant_iso()
+    metriques["total_defauts_documentes"] = len(defauts)
+    metriques["defauts_indisponibles"] = len(defauts) - len(defauts_testes)
+    metriques["total_controles_documentes"] = len(controles)
+    metriques["controles_indisponibles"] = len(controles) - len(controles_testes)
+    metriques["duree_evaluation_ms"] = int((time.perf_counter() - debut) * 1000)
+    criteres = verifier_criteres(metriques)
+
+    allocs_api = next(resultat for resultat in controles if resultat.scenario_id == "A1")
+    allocs_ui = next(resultat for resultat in controles if resultat.scenario_id == "A2")
+    rapport: dict[str, Any] = {
+        "genere_le": maintenant_iso(),
+        "execution": {
+            "numero": numero,
+            "sur": NOMBRE_RUNS,
+            "api_url": api_url,
+            "ui_url": ui_url,
+            "duree_evaluation_ms": metriques["duree_evaluation_ms"],
+        },
+        "donnees": {
+            "fichier": str(AVIS_PATH.relative_to(config.ROOT)),
+            "avis": len(avis),
+            "source": "data/SOURCES.md",
+        },
+        "cibles": {
+            "sauce_demo": cibles.SAUCE_URL,
+            "the_internet": cibles.INTERNET_URL,
+            "verite_terrain": str(VERITE_PATH.relative_to(config.ROOT)),
+        },
+        "defauts": [resultat.vers_dict() for resultat in defauts],
+        "controles": [resultat.vers_dict() for resultat in controles],
+        "allocs": {
+            "api": allocs_api.details,
+            "ui": allocs_ui.details,
+        },
+        "metriques": metriques,
+        "criteres": criteres,
+    }
+    return rapport, metriques, defauts, controles
 
 
-def executer_pannes(
-    scenarios: list[dict[str, Any]],
-    api_url: str,
-    ui_url: str,
-) -> list[ResultatScenario]:
-    par_id = {str(scenario["id"]): scenario for scenario in scenarios}
-    resultats: list[ResultatScenario] = []
-    print("\nPannes injectees")
-    for panne, identifiant, cible in PLAN_PANNES:
-        scenario = par_id[identifiant]
-        capture = (
-            config.DOCS_CAPTURES_DIR / CAPTURE_PANNE
-            if panne == "page_cassee"
-            else None
-        )
-        with ServeurFautif(panne) as serveur:
-            resultat = executer_scenario(
-                scenario,
-                api_url=serveur.url if cible == "api" else api_url,
-                ui_url=serveur.url if cible == "ui" else ui_url,
-                capture_path=capture,
-                dossier_cible=config.SENTIMENT_APP_DIR,
-            )
-        resultats.append(resultat)
-        etat = "detectee" if not resultat.conforme else "NON DETECTEE"
+def afficher_resultats(
+    numero: int,
+    metriques: dict[str, Any],
+    criteres: dict[str, bool],
+    defauts: list[ResultatScenario],
+    controles: list[ResultatScenario],
+) -> None:
+    print(f"\nEvaluation {numero}/{NOMBRE_RUNS}")
+    print("  Defauts documentes")
+    for resultat in defauts:
+        if not resultat.details.get("teste", True):
+            etat = "INDISPONIBLE"
+        elif not resultat.conforme:
+            etat = "DETECTE"
+        else:
+            etat = "NON DETECTE"
         print(
-            f"  {panne:>24} ({identifiant}) | {etat:>12} | "
-            f"{checks.resumer(resultat.anomalies)}"
+            f"    {resultat.scenario_id:>3} | {etat:>12} | "
+            f"{resultat.duree_ms:>6} ms | {checks.resumer(resultat.anomalies)}"
         )
-    return resultats
+    print("  Controles sains")
+    for resultat in controles:
+        if not resultat.details.get("teste", True):
+            etat = "INDISPONIBLE"
+        else:
+            etat = "CONFORME" if resultat.conforme else "FAUX POSITIF"
+        print(
+            f"    {resultat.scenario_id:>3} | {etat:>12} | "
+            f"{resultat.duree_ms:>6} ms | {checks.resumer(resultat.anomalies)}"
+        )
+    print(
+        f"  Metriques : detection {metriques['detections']}/{metriques['total_pannes']} "
+        f"({metriques['taux_detection']:.0%}), faux positifs "
+        f"{metriques['faux_positifs']}/{metriques['total_scenarios_sains']} "
+        f"({metriques['taux_faux_positifs']:.0%}), "
+        f"duree controles {metriques['duree_totale_ms']} ms"
+    )
+    print(f"  Criteres : {'OK' if all(criteres.values()) else 'ECHEC'} {criteres}")
 
 
 def main() -> int:
-    scenarios = charger_scenarios(config.SCENARIOS_DIR)
+    if not AVIS_PATH.is_file():
+        raise FileNotFoundError(
+            f"echantillon Allocine absent : {AVIS_PATH}; lancer scripts/telecharger_donnees.py"
+        )
+    avis = app_locale.charger_avis(AVIS_PATH)
     config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     config.DOCS_CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
     journal_dir = config.REPORTS_DIR / "logs"
@@ -215,6 +245,7 @@ def main() -> int:
         "false",
     ]
 
+    criteres_runs: list[dict[str, bool]] = []
     with (
         (journal_dir / "api.log").open("w", encoding="utf-8") as log_api,
         (journal_dir / "ui.log").open("w", encoding="utf-8") as log_ui,
@@ -226,70 +257,36 @@ def main() -> int:
             attendre(ui_url + "/_stcore/health")
             print(f"API : {api_url}")
             print(f"UI  : {ui_url}")
-            resultats_reps = executer_nominaux(scenarios, api_url, ui_url)
-            resultats_fautifs = executer_pannes(scenarios, api_url, ui_url)
+            print(f"Donnees : {len(avis)} avis Allocine ({AVIS_PATH.name})")
+            for numero in range(1, NOMBRE_RUNS + 1):
+                rapport, metriques, defauts, controles = executer_une_evaluation(
+                    numero, api_url, ui_url, avis
+                )
+                criteres_runs.append(rapport["criteres"])
+                chemin_run = config.REPORTS_DIR / f"evaluation_run_{numero}.json"
+                chemin_run.write_text(
+                    json.dumps(rapport, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                (config.REPORTS_DIR / "evaluation.json").write_text(
+                    json.dumps(rapport, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                enregistrer_run(config.REPORTS_DIR / "metrics.json", metriques)
+                afficher_resultats(numero, metriques, rapport["criteres"], defauts, controles)
         finally:
             arreter(processus_ui)
             arreter(processus_api)
 
-    premiere = resultats_reps[0]
-    resultats_sains = [resultat for execution in resultats_reps for resultat in execution]
-    faux_positifs = sum(1 for resultat in resultats_sains if not resultat.conforme)
-    durees = [resultat.duree_ms for resultat in resultats_sains]
-    metriques = calculer_metriques(
-        premiere,
-        resultats_fautifs,
-        total_pannes=len(PLAN_PANNES),
-        total_sains=len(resultats_sains),
-        faux_positifs=faux_positifs,
-        p95_ms=p95(durees),
-        durees_toutes_executions_ms=durees,
+    historique = json.loads(
+        (config.REPORTS_DIR / "metrics.json").read_text(encoding="utf-8")
     )
-    criteres = verifier_criteres(metriques)
-
-    rapport: dict[str, Any] = {
-        "genere_le": maintenant_iso(),
-        "application": {
-            "dossier": str(config.SENTIMENT_APP_DIR),
-            "api_url": api_url,
-            "ui_url": ui_url,
-        },
-        "executions_nominales": [
-            [resultat.vers_dict() for resultat in execution]
-            for execution in resultats_reps
-        ],
-        "pannes": [resultat.vers_dict() for resultat in resultats_fautifs],
-        "metriques": metriques,
-        "criteres": criteres,
-    }
-    chemin_evaluation = config.REPORTS_DIR / "evaluation.json"
-    chemin_evaluation.write_text(
-        json.dumps(rapport, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    chemin_metrics = config.REPORTS_DIR / "metrics.json"
-    chemin_metrics.write_text(
-        json.dumps(metriques, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-
-    print("\nMetriques")
-    print(f"  detection          : {metriques['detections']}/{metriques['total_pannes']}"
-          f" ({metriques['taux_detection']:.0%})")
-    print(f"  faux positifs      : {metriques['faux_positifs']}/{metriques['total_scenarios_sains']}"
-          f" ({metriques['taux_faux_positifs']:.0%})")
-    print(f"  duree totale       : {metriques['duree_totale_ms']} ms")
-    print(f"  duree moyenne 1re  : {metriques['duree_moyenne_ms']} ms")
-    print(
-        "  duree moyenne 18   : "
-        f"{metriques['duree_moyenne_toutes_executions_ms']} ms"
-    )
-    print(f"  p95                : {metriques['p95_ms']} ms")
-    print("\nCriteres")
-    for nom, reussi in criteres.items():
-        print(f"  {nom:>12} : {'OK' if reussi else 'ECHEC'}")
-    print(f"\nRapports : {chemin_evaluation} et {chemin_metrics}")
-    return 0 if all(criteres.values()) else 1
+    print("\nResume des runs")
+    print(json.dumps(historique["resume"], ensure_ascii=False, indent=2))
+    print("\nCriteres finaux")
+    for numero, criteres in enumerate(criteres_runs, start=1):
+        print(f"  run {numero} : {'OK' if all(criteres.values()) else 'ECHEC'} {criteres}")
+    return 0 if all(all(criteres.values()) for criteres in criteres_runs) else 1
 
 
 if __name__ == "__main__":

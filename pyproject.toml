@@ -9,6 +9,7 @@ description = "Agent QA logiciel : scenarios Playwright, detection d'anomalies e
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "pyarrow==17.0.0",
     "playwright==1.62.0",
 ]
 
@@ -30,7 +31,7 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["playwright", "playwright.*"]
+module = ["playwright", "playwright.*", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.coverage.report]

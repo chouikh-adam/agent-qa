@@ -21,7 +21,7 @@ FICHES = {
         "Critères d'acceptation",
     ],
     "Fiche 3": [
-        "Taux de détection des pannes injectées",
+        "Taux de détection des défauts documentés",
         "Taux de faux positifs",
         "Durée d'exécution",
         "Seuils d'acceptation",

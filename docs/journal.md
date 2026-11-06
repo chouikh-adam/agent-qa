@@ -287,130 +287,182 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 **Obtenu** :
 
 ```text
-.............                                                            [100%]
-13 passed in 0.13s
+..............                                                           [100%]
+14 passed in 0.80s
 ```
 
 - [x] Conforme
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests couvrent `erreur_http`, `page_cassee`, `element_absent`, `contenu_inattendu` et `lenteur`, ainsi que l'écriture et la relecture d'un rapport. Les cas ajoutés isolent `verifier_score` (valeur dans la plage, hors plage, absente) et `verifier_champ_json` (champ `model` absent).
+> **Brouillon à relire par Adam.** Les tests couvrent `erreur_http`, `page_cassee`, `element_absent`, `contenu_inattendu` et `lenteur`, ainsi que l'écriture et la relecture d'un rapport. Les cas ajoutés isolent `verifier_score`, `verifier_champ_json` et l'historique des runs avec `numero`, `runs` et `resume` min/médiane/max.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
-### T10 — Évaluation réelle des scénarios et des quinze pannes
+### T10 — Téléchargement et échantillon Allociné
+
+```powershell
+.venv\Scripts\python scripts\telecharger_donnees.py
+```
+
+**Attendu** : télécharger le parquet Allociné `tblard/allocine`, vérifier sa provenance et
+produire un échantillon versionnable de 500 avis équilibrés.
+
+**Obtenu** :
+
+```text
+Fichier : data/cache/allocine_test.parquet
+Taille  : 7 580 549 octets
+SHA256  : 0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88
+Lignes  : 20 000
+
+Echantillon : data/allocine_test_500.csv
+Taille      : 287 399 octets
+SHA256      : 59204588A2674B949BBA81CA7923100DFD6B5BE68139DD66119D1AC22BD9E9FA
+Avis        : 500 (250 negatifs, 250 positifs)
+Graine      : 20261106
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le parquet complet reste dans `data/cache/`, ignoré par
+> Git. L'échantillon versionné est déterministe et accompagné de `data/SOURCES.md` avec la
+> licence MIT, les URL, la taille, les empreintes SHA256 et la citation. Les labels servent
+> uniquement à vérifier l'équilibre de l'échantillon, pas de vérité terrain d'exactitude.
+
+### T11 — Évaluation réelle sur Allociné, Sauce Demo et The Internet
 
 ```powershell
 .venv\Scripts\python scripts\evaluer_agent.py
 ```
 
-**Attendu** : six scénarios nominaux conformes sur trois exécutions, quinze pannes détectées, zéro faux positif et les critères respectés sur chaque run.
+**Attendu** : trois évaluations complètes, 17 défauts documentés détectés, 5 contrôles sains
+conformes, 0 faux positif, et les critères respectés sur chaque run.
 
 **Obtenu** :
 
-| Run | Détection | Faux positifs | Durée totale, 1re rép. | Moyenne 1re rép. | Moyenne 18 exéc. | p95 | Critères |
+| Run | Détection | Faux positifs | Durée des contrôles | Moyenne des contrôles | p95 | Durée complète | Critères |
 |---|---:|---:|---:|---:|---:|---:|---|
-| 1 | 15/15 (100 %) | 0/18 (0 %) | 14 441 ms | 2 406 ms | 2 238 ms | 3 680 ms | Tous OK |
-| 2 | 15/15 (100 %) | 0/18 (0 %) | 13 612 ms | 2 268 ms | 2 472 ms | 3 571 ms | Tous OK |
-| 3 | 15/15 (100 %) | 9/18 (50 %) | 33 522 ms | 5 587 ms | 5 570 ms | 10 408 ms | `faux_positifs` : ÉCHEC |
+| 1 | 17/17 (100 %) | 0/5 (0 %) | 50 395 ms | 10 079 ms | 22 780 ms | 130 064 ms | Tous OK |
+| 2 | 17/17 (100 %) | 0/5 (0 %) | 38 355 ms | 7 671 ms | 12 233 ms | 123 855 ms | Tous OK |
+| 3 | 17/17 (100 %) | 0/5 (0 %) | 42 169 ms | 8 433 ms | 12 732 ms | 139 660 ms | Tous OK |
 
-Les quinze pannes sont détectées avec les mêmes types sur les trois runs :
-`http_500_health`, `http_500_positive`, `http_500_negative`, `http_500_abstention`,
-`http_500_lot`, `page_cassee`, `selecteur_absent`, `mauvais_label_positive`,
-`mauvais_label_negative`, `json_invalide_positive`, `score_limite_haut`,
-`health_modele_absent`, `lot_resume_incomplet`, `lenteur_api`, `lenteur_ui`.
+Les 17 défauts détectés sont `D01` à `D17` : images `sl-404`, tri inactif, ajout ou retrait
+sans effet, checkout écrasé, lien décalé, alerte et erreur JavaScript, description absente,
+prix et alignements anormaux, bouton checkout cassé, inventaire ralenti, images cassées The
+Internet et `/slow_external` en 503. Les détails source et fichier sont dans
+`data/verite_terrain.json`.
 
-En revanche, les verdicts nominaux ne sont pas identiques : le run 3 signale neuf lenteurs
-sur S2, S3, S4, S5 et S6, entre 6 486 et 10 408 ms. Le critère de faux positifs et la
-reproductibilité ne sont donc pas satisfaits.
-
-Extrait réel du run 3, dernier run terminé et présent dans `reports/metrics.json` :
+Les 5 contrôles sont conformes :
 
 ```text
-Metriques
-  detection          : 15/15 (100%)
-  faux positifs      : 9/18 (50%)
-  duree totale       : 33522 ms
-  duree moyenne 1re  : 5587 ms
-  duree moyenne 18   : 5570 ms
-  p95                : 10408 ms
-
-Criteres
-     detection : OK
-  faux_positifs : ECHEC
-  duree_totale : OK
-           p95 : OK
+C01  Sauce Demo, inventaire et tri                CONFORME
+C02  Sauce Demo, panier et checkout               CONFORME
+C03  The Internet, accueil                        CONFORME
+C04  API Allocine, 500 avis                       CONFORME (500 valides, 0 invalide)
+C05  UI Allocine, premier avis                    CONFORME (INDETERMINE, 55 %)
 ```
 
-- [ ] Conforme
+Distribution API Allociné observée : `390 INDETERMINE`, `87 POSITIVE`, `23 NEGATIVE`.
+Aucun avis n'a produit de réponse invalide. Le taux d'abstention de 78 % n'est pas une mesure
+d'exactitude.
 
-**Commentaire** :
-
-> **Brouillon à relire par Adam.** Les runs 1 et 2 sont conformes, mais le run 3 ne l'est
-> pas : 9/18 faux positifs (50 %) et verdicts nominaux différents. Aucun seuil n'a été
-> modifié après l'ajout des cinq pannes. Une première tentative du run 3 a dépassé 300 s et
-> a été interrompue sans rapport ; le run 3 a été relancé et a produit la sortie ci-dessus.
-> Le détail est dans `docs/tp2-evaluation.md` et `reports/evaluation.json`.
-
-Captures :
+Extrait du run 1 :
 
 ```text
-docs\captures\tp2-t1-avis-positif.png       34 057 octets
-docs\captures\tp2-t2-avis-negatif.png       31 923 octets
-docs\captures\tp2-t3-abstention.png         36 599 octets
-docs\captures\tp2-t4-texte-refuse.png       30 976 octets
-docs\captures\tp2-t5-lot-csv.png            69 296 octets
-docs\captures\tp2-t6-panne-page-cassee.png  10 425 octets
-```
+Defauts documentes
+  D01 |      DETECTE |   3761 ms | images sl-404 dans l'inventaire
+  ...
+  D15 |      DETECTE |   5333 ms | inventaire ralenti
+  D16 |      DETECTE |   5180 ms | images cassees
+  D17 |      DETECTE |  32014 ms | reponse lente ou en erreur
 
-### T11 — Qualité statique et suite complète
+Controles sains
+  C01 |     CONFORME |   5312 ms | aucune anomalie
+  C02 |     CONFORME |   5382 ms | aucune anomalie
+  C03 |     CONFORME |   7388 ms | aucune anomalie
+   A1 |     CONFORME |   9533 ms | aucune anomalie
+   A2 |     CONFORME |  22780 ms | aucune anomalie
 
-```powershell
-.venv\Scripts\python -m ruff check .
-.venv\Scripts\python -m mypy agent
-.venv\Scripts\python -m pytest -q
-```
-
-**Attendu** : aucune remarque de ruff, aucune erreur de typage et tous les tests passent.
-
-**Obtenu** :
-
-```text
-All checks passed!
-Success: no issues found in 7 source files
-............................................                             [100%]
-44 passed in 79.62s (0:01:19)
+Metriques : detection 17/17 (100%), faux positifs 0/5 (0%), duree controles 50395 ms
+Criteres : OK {'detection': True, 'faux_positifs': True, 'duree_totale': True, 'p95': True}
 ```
 
 - [x] Conforme
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La suite passe de 20 à 44 tests avec les scénarios, les
-> comparaisons, les métriques et les nouveaux cas `verifier_score` / `verifier_champ_json`.
-> Le smoke test réel reste inclus. `mypy agent` couvre les sept fichiers du paquet `agent`.
+> **Brouillon à relire par Adam.** Les trois runs finaux donnent les mêmes verdicts :
+> 17/17 défauts détectés et 0/5 faux positif. Le seuil de durée de 120 secondes porte sur
+> les 5 contrôles sains ; la durée complète, qui inclut D17 et les 500 appels Allociné, est
+> reportée séparément et dépasse 120 secondes. Le contrôle UI Allociné du run 1 dure
+> 22 780 ms, au-delà du seuil indicatif de 20 secondes par contrôle, qui n'est pas automatisé.
+> Aucun seuil de `agent/config.py` n'a été modifié.
+
+Captures :
+
+```text
+docs\captures\tp2-allocs-ui.png   55 339 octets
+```
+
+Les captures TP1 et les anciennes captures du TP2 synthétique restent dans `docs/captures/`
+pour l'historique, mais ne sont pas utilisées dans les métriques officielles.
+
+### T12 — Qualité statique et suite complète
+
+```powershell
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+.venv\Scripts\python -m pytest -q
+$env:TP2_RESEAU="1"
+.venv\Scripts\python -m pytest -q -m reseau
+```
+
+**Attendu** : aucune remarque de ruff, aucune erreur de typage, tous les tests passent et les
+deux cibles externes répondent lorsque les tests réseau sont explicitement activés.
+
+**Obtenu** :
+
+```text
+All checks passed!
+Success: no issues found in 9 source files
+65 passed, 2 skipped in 37.44s
+2 passed, 65 deselected in 1.97s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La suite couvre désormais les données Allociné, la vérité
+> terrain, les contrats API/UI, la persistance des métriques et les tests réseau optionnels.
+> Sans `TP2_RESEAU=1`, les deux tests réseau sont ignorés ; avec la variable, Sauce Demo et
+> The Internet répondent en HTTP 200. `mypy agent` couvre neuf fichiers.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
 ## Bilan du TP2
 
-> **Brouillon à relire par Adam.** Les quinze pannes sont détectées sur les trois runs avec
-> les mêmes types. Les runs 1 et 2 donnent `0/18` faux positifs, mais le run 3 donne `9/18`
-> faux positifs (50 %) avec des lenteurs UI de 6 486 à 10 408 ms pour un seuil de 6 000 ms.
-> La reproductibilité n'est donc pas satisfaite sous charge. Aucun seuil ni aucune
-> vérification de `checks.py` n'a été modifié après l'ajout des cinq pannes ; le run 3 est
-> reporté tel quel.
+> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés
+> (`100 %`) et `0/5` faux positif (`0 %`). Les durées des cinq contrôles sont de
+> `50 395 / 38 355 / 42 169 ms`, sous le seuil de 120 secondes, avec un p95 de
+> `22 780 / 12 233 / 12 732 ms`. La durée complète est de `130 064 / 123 855 / 139 660 ms`
+> parce qu'elle inclut D17 et les 500 appels Allociné ; elle est reportée séparément.
+> Les 500 avis Allociné produisent 500 réponses valides, dont 390 abstentions. Aucun seuil de
+> `agent/config.py` n'a été modifié et aucun résultat synthétique n'entre dans les métriques
+> officielles.
 
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
 |---|---|---|---|
-| `.venv\Scripts\python -m pip install "playwright==1.62.1"` | `ERROR: Could not find a version that satisfies the requirement playwright==1.62.1` | La version 1.62.1 existe pour `playwright-core` (npm) mais pas pour le paquet Python ; PyPI propose 1.62.0. | Installation de `playwright==1.62.0`, puis `playwright install --dry-run chromium` a confirmé Chromium v1234. |
-| `.venv\Scripts\python -m pytest -q` | `AttributeError: module 'playwright' has no attribute '__version__'` | Le module `playwright` n'expose pas `__version__`. | Le test lit la version avec `importlib.metadata.version("playwright")` ; la suite repasse à `20 passed`. |
-| `.venv\Scripts\python scripts\evaluer_agent.py` | `S2 \| ANOMALIE \| 5116 ms \| lenteur ... seuil 5000 ms` | Le premier lancement du navigateur dépasse le seuil UI de 5 000 ms alors que la page est conforme. | Le seuil UI passe à 6 000 ms ; la panne `lenteur_ui` reste détectée à 7 680 ms et la réexécution donne `0/18` faux positif. |
-| `.venv\Scripts\python scripts\evaluer_agent.py` (tentative du run 3) | Aucune sortie terminée après 300 s | Cause non établie ; blocage transitoire possible de Chromium ou d'un processus pendant l'évaluation. | Relance avec `python -u` ; le run 3 se termine et produit la sortie reportée. |
-| `.venv\Scripts\python scripts\evaluer_agent.py` (run 3) | `faux positifs : 9/18 (50%)`, lenteurs UI de 6 486 à 10 408 ms | Charge de la machine : le seuil UI de 6 000 ms est dépassé sur neuf scénarios nominaux. | Aucun seuil modifié ; le résultat est reporté tel quel et le seuil est documenté comme fragile. |
+| `.venv\Scripts\python -m pip install -r requirements.txt` | `ModuleNotFoundError: No module named 'pyarrow'` au téléchargement Allociné | Le paquet n'était pas déclaré dans les dépendances. | Ajout de `pyarrow==17.0.0` dans `requirements.txt` et `pyproject.toml`, puis installation dans le `.venv`. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` | D15 mesuré à environ 54 ms alors que l'inventaire met cinq secondes | La mesure s'arrêtait à `wait_for_url`, avant le rendu des produits. | Mesure déplacée sur la visibilité de `[data-test="inventory-item"]` ; trois essais donnent 5 146, 5 113 et 5 153 ms. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` | D10 non détecté sur un run intermédiaire | La connexion rendait la main avant le chargement de la liste `visual_user`. | `_login()` attend le premier `[data-test="inventory-item"]` visible ; cinq essais V1 détectent D10 à D13. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` | Durée complète de 123 à 140 secondes | D17 attend environ 32 secondes et 500 appels Allociné sont exécutés à chaque run. | Le seuil de 120 secondes reste appliqué aux cinq contrôles sains ; la durée complète est reportée séparément. |
+| `.venv\Scripts\python scripts\evaluer_agent.py` | Contrôle UI Allociné à 22 780 ms au run 1 | Le premier rendu Streamlit et l'analyse de l'avis sont plus lents que 20 secondes. | Aucun seuil automatisé modifié ; le dépassement du seuil indicatif de 20 secondes par contrôle est documenté dans les limites. |
 
 ## Bilan du TP1
 

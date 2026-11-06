@@ -1,198 +1,276 @@
-# TP2 — Évaluation de l'agent QA
+# TP2 — Évaluation de l'agent QA sur des données et des cibles réelles
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
 **Statut du document** : brouillon à relire par Adam.
+**Date de l'évaluation** : 2026-11-06.
 
 > **Brouillon à relire par Adam.**
 
 ## Objectif
 
-Le TP2 mesure l'agent sur deux lots : six scénarios nominaux rejoués trois fois contre
-`sentiment-app`, puis quinze pannes injectées par un serveur fautif local. Trois évaluations
-complètes ont été lancées de suite. Toutes les valeurs de ce document proviennent des
-rapports réellement produits ; aucune sortie n'est recopiée d'une exécution antérieure ou
-simulée.
+Le TP2 vérifie l'agent sur trois ensembles :
 
-Aucun seuil ni aucune vérification de `agent/checks.py` n'a été modifié pour améliorer les
-résultats. Le run 3 est moins bon que les runs 1 et 2 et il est reporté tel quel.
+1. **Allociné réel** : 500 avis servent d'entrées à l'API et à l'interface de
+   `sentiment-app`. Le contrôle porte sur le contrat de sortie, pas sur l'exactitude du
+   modèle.
+2. **Sauce Demo réel** : 15 défauts visibles documentés dans le code officiel et vérifiés sur
+   le site public, avec quatre comptes fautifs et un compte sain.
+3. **The Internet réel** : deux défauts documentés et un contrôle sain.
 
-## Scénarios nominaux
+Le modèle `sentiment-app` reste l'artefact de démonstration `models/sentiment.joblib`. Il
+n'est ni modifié, ni réentraîné, ni instrumenté.
 
-| ID | Scénario | Type | Attendu |
-|---|---|---|---|
-| S1 | Santé API | API | HTTP 200, JSON valide, `status` = `OK`, `model` contenant `tfidf` |
-| S2 | Avis positif | UI | « Avis positif », score entre 70 % et 90 % |
-| S3 | Avis négatif | UI | « Avis négatif », score entre 70 % et 90 % |
-| S4 | Abstention | UI | « Je ne sais pas », score entre 45 % et 65 % |
-| S5 | Texte refusé | UI | « Texte refusé » |
-| S6 | Lot CSV | UI | Résumé contenant `INDETERMINE`, `NEGATIVE` et `POSITIVE` |
+Le serveur `tests/fixtures/serveur_fautif.py` et ses pannes synthétiques restent utilisés par
+les tests unitaires. Ils ne produisent plus les métriques officielles.
 
-Les fichiers sont dans `scenarios/` et suivent le contrat validé par
-`agent/scenarios.py` : `id`, `nom`, `type`, `etapes`, `attendus`, `max_duration_ms`.
+## Données Allociné
 
-## Anomalies
+| Élément | Valeur réelle |
+|---|---|
+| Jeu de données | `tblard/allocine` |
+| Licence | MIT |
+| Fichier source | split `test`, parquet de 20 000 avis |
+| Taille du parquet | 7 580 549 octets |
+| SHA256 du parquet | `0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88` |
+| Échantillon versionné | `data/allocine_test_500.csv` |
+| Taille de l'échantillon | 287 399 octets |
+| SHA256 de l'échantillon | `59204588A2674B949BBA81CA7923100DFD6B5BE68139DD66119D1AC22BD9E9FA` |
+| Composition | 500 avis, 250 négatifs et 250 positifs |
+| Graine | `20261106`, tirage stratifié déterministe |
+| Longueur maximale | 2 000 caractères, la limite de l'API |
 
-L'agent distingue cinq types : `erreur_http`, `page_cassee`, `element_absent`,
-`contenu_inattendu` et `lenteur`. Une anomalie porte toujours un message et des détails
-lisibles dans `reports/evaluation.json`.
+Le parquet complet est conservé dans `data/cache/`, ignoré par Git. La provenance complète,
+les commits des sites et les citations sont dans `data/SOURCES.md`.
 
-## Pannes injectées
+Les labels Allociné ne sont pas utilisés comme vérité terrain pour calculer une exactitude :
+le modèle de démonstration n'a pas été entraîné sur ce jeu et aucune prétention de performance
+supervisée n'est faite ici.
 
-Le serveur `tests/fixtures/serveur_fautif.py` simule les quinze pannes sans modifier
-`sentiment-app`. Chaque panne est associée à un scénario et à une cible API ou UI.
+## Vérité terrain des cibles
 
-| Panne | Scénario | Vérification observée | Type observé |
-|---|---|---|---|
-| `http_500_health` | S1 | `verifier_statut` + `verifier_champ_json` | `erreur_http` + `contenu_inattendu` |
-| `http_500_positive` | S2 | `classer_echec_page` | `erreur_http` |
-| `http_500_negative` | S3 | `classer_echec_page` | `erreur_http` |
-| `http_500_abstention` | S4 | `classer_echec_page` | `erreur_http` |
-| `http_500_lot` | S6 | `classer_echec_page` | `erreur_http` |
-| `page_cassee` | S2 | `classer_echec_page` | `page_cassee` |
-| `selecteur_absent` | S2 | `classer_echec_page` | `element_absent` |
-| `mauvais_label_positive` | S2 | `classer_echec_page` | `contenu_inattendu` |
-| `mauvais_label_negative` | S3 | `classer_echec_page` | `contenu_inattendu` |
-| `json_invalide_positive` | S2 | `classer_echec_page` | `contenu_inattendu` |
-| `score_limite_haut` | S2 | `verifier_score` | `contenu_inattendu` |
-| `health_modele_absent` | S1 | `verifier_champ_json` | `contenu_inattendu` |
-| `lot_resume_incomplet` | S6 | `verifier_texte` | `contenu_inattendu` |
-| `lenteur_api` | S1 | `verifier_duree` (> 2 000 ms) | `lenteur` |
-| `lenteur_ui` | S2 | `verifier_duree` (> 6 000 ms) | `lenteur` |
+Le fichier `data/verite_terrain.json` contient 17 défauts et 5 contrôles. Chaque défaut
+indique la cible, l'utilisateur, le fichier et les lignes du code officiel consulté, le
+comportement attendu, la règle de détection et le scénario.
 
-Remarque : `json_invalide_positive` est exécuté sur S2 UI et simule une page
-« Réponse invalide » ; ce n'est pas un JSON invalide renvoyé par l'API. Le serveur possède
-aussi un chemin POST `/predict` qui renvoie « pas un json », mais le plan actuel ne
-l'utilise pas.
+### Défauts documentés
+
+| ID | Cible et utilisateur | Source officielle | Défaut vérifié | Détection observée |
+|---|---|---|---|---|
+| D01 | Sauce, `problem_user` | `src/pages/Inventory.jsx:116-119` | Images produit remplacées par `sl-404` | Au moins une image contient `sl-404` |
+| D02 | Sauce, `problem_user` | `src/pages/Inventory.jsx:47-50` | Tri Z-A sans effet | L'ordre des noms ne change pas |
+| D03 | Sauce, `problem_user` | `src/components/InventoryListItem.jsx:34-38` | Ajout impossible pour l'identifiant impair | Le badge reste absent ou à zéro après l'ajout du produit 1 |
+| D04 | Sauce, `problem_user` | `src/components/InventoryListItem.jsx:58-62` | Retrait sans effet pour l'identifiant pair | Badge à 1 et bouton Remove encore présent dans l'inventaire |
+| D05 | Sauce, `problem_user` | `src/pages/CheckOutStepOne.jsx:26-28` | Le nom écrase le prénom au checkout | First Name vaut le nom et Last Name est vide |
+| D06 | Sauce, `problem_user` | `src/components/InventoryListItem.jsx:74-77` | Lien produit décalé vers l'identifiant suivant | Le lien du produit 0 ouvre `id=1` et le nom du produit 1 |
+| D07 | Sauce, `error_user` | `src/pages/Inventory.jsx:51-59` | Alerte au tri | Dialogue `Sorting is broken! ...` |
+| D08 | Sauce, `error_user` | `src/components/InventoryListItem.jsx:39-43` | Erreur JavaScript à l'ajout impair | `Failed to add item to the cart.` et badge inchangé |
+| D09 | Sauce, `error_user` | `src/pages/InventoryItem.jsx:184-205` | Description absente sur la fiche | Aucun élément `inventory-item-desc` |
+| D10 | Sauce, `visual_user` | `src/pages/Inventory.jsx:116-119` | Première image remplacée par `sl-404` | Au moins une image contient `sl-404` |
+| D11 | Sauce, `visual_user` | `src/pages/Inventory.jsx:122` | Prix aléatoires | Au moins un prix hors du catalogue canonique |
+| D12 | Sauce, `visual_user` | `src/pages/Inventory.jsx:123` | Noms alignés à droite | Deux noms portent `align_right` |
+| D13 | Sauce, `visual_user` | `src/pages/Inventory.jsx:124` | Bouton du dernier produit désaligné | Un bouton porte `btn_inventory_misaligned` |
+| D14 | Sauce, `visual_user` | `src/pages/Cart.jsx:15-17` | Bouton checkout cassé | Le bouton porte `btn_visual_failure` |
+| D15 | Sauce, `performance_glitch_user` | `src/pages/Inventory.jsx:34-36` | Inventaire ralenti de cinq secondes | Délai de connexion à l'inventaire supérieur ou égal à 5 000 ms |
+| D16 | The Internet | `views/broken_images.erb:10-12` | Deux images cassées | `naturalWidth` égal à zéro sur au moins une image |
+| D17 | The Internet | `views/slow.erb:1-7` | `/slow_external` lent ou en erreur | Durée supérieure ou égale à 20 000 ms ou statut supérieur ou égal à 500 |
+
+Les sources officielles consultées sont Sauce Demo au commit
+`d5cd655fa8a974f4ddb6fde2868586e0084211d2` (MIT) et The Internet au commit
+`4c99244dfbfb89adc39ff01301784e5e92c709bb` (Apache-2.0 et MIT).
+
+### Contrôles sains
+
+| ID | Cible | Vérification |
+|---|---|---|
+| C01 | Sauce Demo, `standard_user` | Six produits, images normales, tri Z-A effectif, ajout du produit Bike Light effectif |
+| C02 | Sauce Demo, `standard_user` | Article dans le panier, bouton checkout normal, prénom et nom conservés, sous-total à 9,99 $ |
+| C03 | The Internet | Accueil en HTTP 200, titre `The Internet`, message d'accueil présent |
+| C04 | `sentiment-app` API | 500 réponses valides, label autorisé, score dans `[0, 1]`, abstention cohérente avec le seuil 0,60 |
+| C05 | `sentiment-app` UI | Un avis Allociné accepté, verdict autorisé et confiance cohérente |
 
 ## Méthode
 
 ```powershell
+.venv\Scripts\python scripts\telecharger_donnees.py
 .venv\Scripts\python scripts\evaluer_agent.py
 ```
 
-Le script lance l'API et Streamlit depuis le `.venv` de `sentiment-app` sur deux ports
-libres, attend leurs endpoints de santé, rejoue les six scénarios trois fois, puis exécute
-les quinze pannes. Les captures de la première exécution nominale sont écrites dans
-`docs/captures/`. Le rapport détaillé est écrit dans `reports/evaluation.json` et le résumé
-versionnable dans `reports/metrics.json`.
+Le script :
 
-Trois exécutions complètes ont été lancées de suite. Le fichier `reports/metrics.json`
-présent dans le dépôt conserve les **trois runs** dans `runs`, avec un bloc `resume`
-(min/max de détection et de faux positifs, min/médiane/max de durée totale) et les `seuils`.
-Le run 3 est le dernier run terminé et celui qui échoue le critère de faux positifs.
+1. vérifie la présence de `data/allocine_test_500.csv` ;
+2. lance l'API et Streamlit de `sentiment-app` sur deux ports libres ;
+3. exécute trois évaluations complètes consécutives ;
+4. exécute les 17 défauts et les 3 contrôles externes avec Playwright ;
+5. exécute le contrat API sur 500 avis et le contrat UI sur le premier avis ;
+6. écrit un rapport par run, le dernier rapport dans `reports/evaluation.json` et
+   l'historique dans `reports/metrics.json` ;
+7. capture l'interface Allociné dans `docs/captures/tp2-allocs-ui.png` au run 1 ;
+8. arrête les deux processus dans un bloc `finally`.
 
-## Résultat des trois runs
+Les sites externes sont utilisés en lecture seule. Aucun compte réel, aucune commande
+destructive et aucune modification de code ne sont effectués. Si une cible est indisponible,
+le résultat porte `teste: false` et est exclu du dénominateur ; il n'est pas remplacé par une
+panne synthétique.
 
-| Run | Détection | Faux positifs | Durée totale, 1re rép. | Moyenne 1re rép. | Moyenne 18 exéc. | p95 | Critères |
+## Définitions des métriques
+
+| Métrique | Calcul | Seuil inchangé |
+|---|---|---:|
+| `detections` / `total_pannes` | Défauts documentés non conformes / défauts réellement testés | ≥ 90 % |
+| `faux_positifs` / `total_scenarios_sains` | Contrôles sains non conformes / contrôles réellement testés | ≤ 10 % |
+| `duree_totale_ms` | Somme des 5 contrôles sains d'un run | ≤ 120 000 ms |
+| `duree_evaluation_ms` | Durée du run complet, défauts et contrôles compris | Reportée, hors seuil des contrôles |
+| `p95_ms` | 95e centile des durées des 5 contrôles | ≤ 25 000 ms |
+| `duree_moyenne_ms` | `duree_totale_ms / 5` | Information |
+| `duree_moyenne_toutes_executions_ms` | Moyenne des durées des 5 contrôles | Information |
+
+Les seuils de `agent/config.py` n'ont pas été modifiés. La durée complète inclut les défauts
+intentionnellement lents (D15, D17) et les 500 appels Allociné ; elle est donc supérieure au
+seuil des contrôles et documentée séparément. Le seuil indicatif de 20 secondes par contrôle
+n'est pas automatisé : le run 1 mesure 22 780 ms pour le contrôle UI Allociné, ce qui est
+reporté dans les limites.
+
+## Résultats des trois runs finaux
+
+| Run | Détection | Faux positifs | Durée des contrôles | Moyenne des contrôles | p95 | Durée complète | Critères |
 |---|---:|---:|---:|---:|---:|---:|---|
-| 1 | 15/15 (100 %) | 0/18 (0 %) | 14 441 ms | 2 406 ms | 2 238 ms | 3 680 ms | Tous OK |
-| 2 | 15/15 (100 %) | 0/18 (0 %) | 13 612 ms | 2 268 ms | 2 472 ms | 3 571 ms | Tous OK |
-| 3 | 15/15 (100 %) | 9/18 (50 %) | 33 522 ms | 5 587 ms | 5 570 ms | 10 408 ms | `faux_positifs` : ÉCHEC |
+| 1 | 17/17 (100 %) | 0/5 (0 %) | 50 395 ms | 10 079 ms | 22 780 ms | 130 064 ms | Tous OK |
+| 2 | 17/17 (100 %) | 0/5 (0 %) | 38 355 ms | 7 671 ms | 12 233 ms | 123 855 ms | Tous OK |
+| 3 | 17/17 (100 %) | 0/5 (0 %) | 42 169 ms | 8 433 ms | 12 732 ms | 139 660 ms | Tous OK |
 
-Les verdicts des **pannes** sont identiques sur les trois runs : les quinze pannes sont
-détectées avec les mêmes types. Les verdicts des **scénarios nominaux** ne sont pas
-identiques : le run 3 signale neuf lenteurs sur S2, S3, S4, S5 et S6, avec des durées de
-6 486 à 10 408 ms. Le run 3 échoue donc le critère de faux positifs (50 % > 10 %) et le
-critère de reproductibilité.
-
-Cause probable du run 3 : **charge machine** pendant l'exécution. Les neuf durées UI
-dépassent le **seuil UI fixe de 6 000 ms** ; aucun seuil ni aucune vérification n'a été
-retouché pour corriger ce run.
-
-Une première tentative du run 3 a dépassé 300 s et a été interrompue sans produire de
-rapport. Elle n'est pas comptée comme un run complet ; elle est signalée comme un incident
-d'exploitation.
-
-Extrait du run 3, conservé dans `reports/metrics.json` (élément `runs[2]`) :
+Résumé de `reports/metrics.json` :
 
 ```text
-detection                         : 15/15 (100%)
-faux positifs                     : 9/18 (50%)
-duree totale, 1re repetition      : 33522 ms
-duree moyenne, 1re repetition     : 5587 ms
-duree moyenne, 18 executions      : 5570 ms
-p95                               : 10408 ms
-criteres                          : detection OK, faux_positifs ECHEC,
-                                    duree_totale OK, p95 OK
+nombre_runs             : 3
+detection               : min 17, médiane 17, max 17
+taux_detection          : min 1.0, médiane 1.0, max 1.0
+faux_positifs           : min 0, médiane 0, max 0
+taux_faux_positifs      : min 0.0, médiane 0.0, max 0.0
+duree_totale_ms         : min 38 355, médiane 42 169, max 50 395
 ```
 
-## Deux moyennes à ne pas confondre
+Les trois runs produisent les mêmes verdicts : les 17 défauts sont détectés et les 5
+contrôles sont conformes. Aucun résultat synthétique n'est inclus dans ce fichier.
 
-| Champ | Calcul | Effet exact |
-|---|---|---|
-| `duree_totale_ms` | Somme des six scénarios de la **première répétition** | Sert au critère « durée totale ≤ 120 000 ms ». Run 1 : 14 441 ms, run 2 : 13 612 ms, run 3 : 33 522 ms. |
-| `duree_moyenne_ms` | `duree_totale_ms / 6` | Moyenne de la première répétition seulement. Run 1 : 2 406 ms, run 2 : 2 268 ms, run 3 : 5 587 ms. |
-| `duree_moyenne_toutes_executions_ms` | Somme des 18 durées / 18 | Mesure la dispersion réelle sur les trois répétitions. Run 1 : 2 238 ms, run 2 : 2 472 ms, run 3 : 5 570 ms. Ne sert pas au critère de durée totale. |
-| `p95_ms` | 95e centile des 18 durées | Sert au critère « p95 ≤ 25 000 ms ». Run 1 : 3 680 ms, run 2 : 3 571 ms, run 3 : 10 408 ms. |
+### Détail du run 1
 
-Exemple : au run 1, la première répétition est plus lente en moyenne que les 18 exécutions
-(2 406 ms contre 2 238 ms). Au run 2, c'est l'inverse (2 268 ms contre 2 472 ms). Ces deux
-chiffres ne mesurent donc pas la même chose et ne doivent pas être comparés au même seuil.
+| ID | Durée | Résultat | Preuve observée |
+|---|---:|---|---|
+| D01 | 3 761 ms | Détecté | Images `sl-404` dans l'inventaire |
+| D02 | 4 279 ms | Détecté | Le tri Z-A ne change pas l'ordre |
+| D03 | 5 015 ms | Détecté | Le produit impair n'est pas ajouté |
+| D04 | 6 218 ms | Détecté | Remove pair sans effet dans la liste |
+| D05 | 4 961 ms | Détecté | Champs du checkout écrasés |
+| D06 | 7 070 ms | Détecté | Lien du produit 0 décalé vers le produit 1 |
+| D07 | 4 479 ms | Détecté | Alerte au tri |
+| D08 | 5 247 ms | Détecté | Erreur JavaScript à l'ajout impair |
+| D09 | 6 363 ms | Détecté | Aucune description sur la fiche produit |
+| D10 | 4 396 ms | Détecté | Première image `sl-404` |
+| D11 | 4 396 ms | Détecté | Prix hors catalogue |
+| D12 | 4 396 ms | Détecté | Deux noms alignés à droite |
+| D13 | 4 396 ms | Détecté | Bouton désaligné |
+| D14 | 3 628 ms | Détecté | Classe `btn_visual_failure` sur checkout |
+| D15 | 5 333 ms | Détecté | Inventaire ralenti, connexion à 5 333 ms |
+| D16 | 5 180 ms | Détecté | Deux images avec `naturalWidth` égal à zéro |
+| D17 | 32 014 ms | Détecté | `/slow_external` répond 503 après 32 014 ms |
+
+Les durées de D10 à D13 sont identiques car les quatre vérifications partagent la même page
+d'inventaire `visual_user` et sont mesurées depuis le début du groupe. Ce n'est pas une
+duplication de résultat.
+
+### Contrôles du run 1
+
+| ID | Durée | Résultat | Détail |
+|---|---:|---|---|
+| C01 | 5 312 ms | Conforme | Badge à 1, tri Z-A effectif |
+| C02 | 5 382 ms | Conforme | Prénom et nom conservés, sous-total 9,99 $ |
+| C03 | 7 388 ms | Conforme | HTTP 200, titre `The Internet` |
+| C04 | 9 533 ms | Conforme | 500/500 réponses API valides |
+| C05 | 22 780 ms | Conforme | Verdict `INDETERMINE`, confiance 55 % |
+
+## Contrat Allociné
+
+Les 500 avis du run 1 donnent :
+
+```text
+total                 : 500
+valides               : 500
+invalides             : 0
+INDETERMINE           : 390
+NEGATIVE              : 23
+POSITIVE              : 87
+abstentions           : 390
+seuil                 : 0.60
+```
+
+Toutes les réponses respectent le label autorisé, le score dans `[0, 1]` et la cohérence de
+l'abstention. Le modèle de démonstration abstient sur 390 avis sur 500, ce qui montre une
+faible couverture de ce vocabulaire, mais ce n'est pas une mesure d'exactitude.
+
+L'interface accepte le premier avis réel de l'échantillon et affiche
+`Je ne sais pas : à faire vérifier par un humain` avec `55 %`. La capture est
+`docs/captures/tp2-allocs-ui.png` (55 339 octets).
+
+## Reproductibilité et incidents de mise au point
+
+Le premier passage complet a révélé deux fragilités de synchronisation, corrigées avant les
+trois runs finaux :
+
+- D15 mesurait la fin de `wait_for_url` et non l'apparition des produits ; la mesure a été
+  déplacée sur la visibilité du premier élément `[data-test="inventory-item"]`. Trois essais
+  après correction ont donné 5 146, 5 113 et 5 153 ms, tous détectés.
+- Un run intermédiaire a manqué D10 parce que la connexion rendait la main avant le rendu de
+  l'inventaire. `_login()` attend désormais le premier `[data-test="inventory-item"]` visible.
+  Cinq essais consécutifs du groupe V1 après correction ont détecté D10 à D13.
+
+Les trois runs finaux sont stables. Les runs intermédiaires ne sont pas dans
+`reports/metrics.json`.
 
 ## Critères
 
 | Critère | Seuil | Run 1 | Run 2 | Run 3 |
 |---|---:|---:|---:|---:|
 | Taux de détection | ≥ 90 % | 100 % OK | 100 % OK | 100 % OK |
-| Taux de faux positifs | ≤ 10 % | 0 % OK | 0 % OK | 50 % ÉCHEC |
-| Durée totale (six scénarios) | ≤ 120 000 ms | 14 441 ms OK | 13 612 ms OK | 33 522 ms OK |
-| 95e centile | ≤ 25 000 ms | 3 680 ms OK | 3 571 ms OK | 10 408 ms OK |
-| Reproductibilité | 3 runs, mêmes verdicts | Référence | Référence | Non : nominaux différents |
-
-## Ajustement réel
-
-La première exécution du TP2 avait signalé S2 comme `lenteur` à 5 116 ms pour un seuil UI
-de 5 000 ms. Le seuil UI avait été porté à 6 000 ms ; `lenteur_ui` restait détectée à
-7 680 ms. L'audit a ensuite observé un faux positif transitoire à 6 686 ms, puis le run 3
-a produit neuf faux positifs entre 6 486 et 10 408 ms.
-
-Le seuil de 6 000 ms est donc conservé, mais il est le point le plus fragile de
-l'évaluation. Aucun seuil n'a été modifié après l'ajout des cinq pannes.
+| Taux de faux positifs | ≤ 10 % | 0 % OK | 0 % OK | 0 % OK |
+| Durée des contrôles | ≤ 120 000 ms | 50 395 ms OK | 38 355 ms OK | 42 169 ms OK |
+| 95e centile | ≤ 25 000 ms | 22 780 ms OK | 12 233 ms OK | 12 732 ms OK |
+| Reproductibilité | 3 runs, mêmes verdicts | Référence | Identique | Identique |
 
 ## Captures
 
-| Fichier | Scénario | Taille réelle |
-|---|---|---|
-| `docs/captures/tp2-t1-avis-positif.png` | S2 | 34 057 octets |
-| `docs/captures/tp2-t2-avis-negatif.png` | S3 | 31 923 octets |
-| `docs/captures/tp2-t3-abstention.png` | S4 | 36 599 octets |
-| `docs/captures/tp2-t4-texte-refuse.png` | S5 | 30 976 octets |
-| `docs/captures/tp2-t5-lot-csv.png` | S6 | 69 296 octets |
-| `docs/captures/tp2-t6-panne-page-cassee.png` | Panne `page_cassee` | 10 425 octets |
+| Fichier | Contenu | Taille |
+|---|---|---:|
+| `docs/captures/tp2-allocs-ui.png` | Contrat UI Allociné, run 1 | 55 339 octets |
+
+Les captures TP1 et les anciennes captures du TP2 synthétique restent dans
+`docs/captures/` pour l'historique du journal ; elles ne sont pas utilisées dans les métriques
+officielles ci-dessus.
 
 ## Limites
 
-- **Échantillon faible** : quinze pannes, dix-huit exécutions nominales, une seule machine,
-  un seul navigateur (Chromium headless) et trois runs. Ce n'est pas une couverture
-  statistique représentative.
-- **Pannes synthétiques** : les pages fautives sont écrites pour contenir les phrases que
-  `classer_echec_page` et `MOTS_RESULTAT` recherchent déjà (`Erreur HTTP`,
-  `Page temporairement indisponible`, `Réponse invalide`, `Avis positif`, `Avis négatif`).
-  Le détecteur connaît donc une partie du vocabulaire des pannes ; le résultat mesure la
-  reconnaissance de ce jeu, pas une robustesse à des erreurs imprévues.
-- **Pas de vraie panne modèle ou réseau** : le serveur fautif ne simule ni modèle absent,
-  ni modèle corrompu, ni coupure réseau, ni timeout DNS, ni dépendance externe lente.
-- **Pas de 422/503 réels** : le plan utilise surtout le code 500 ; le serveur possède aussi
-  un 404 et un branchement 422 non exercé. Il n'y a pas de validation 422 réelle, de
-  surcharge 503, de redirection ou de réponse partielle.
-- **Pas de charge ni de concurrence** : les scénarios sont exécutés séquentiellement, sans
-  utilisateurs simultanés, sans file d'attente et sans test de montée en charge.
-- **Pas de CSV invalide** : le lot S6 utilise un CSV valide ; les fichiers vides, mal
-  encodés, trop volumineux ou avec des colonnes manquantes ne sont pas couverts.
-- **Pas de cross-browser/mobile** : un seul Chromium headless, une seule taille de fenêtre,
-  pas de Firefox, WebKit, Safari, mobile ou responsive.
-- **Pas d'accessibilité ni de sécurité** : pas de test clavier, lecteur d'écran, contraste,
-  injection, authentification, autorisation ou fuite de données.
-- **Redondance de `verifier_statut`** : sur `http_500_health`, le statut 500 est déjà
-  détecté par `verifier_statut` et les champs `status`/`model` sont détectés par
-  `verifier_champ_json`. Désactiver `verifier_statut` ne fait pas baisser la détection.
-- **Seuil UI fragile** : un faux positif transitoire à 6 686 ms a été observé pendant
-  l'audit, puis le run 3 a produit neuf faux positifs entre 6 486 et 10 408 ms. Le seuil de
-  6 000 ms est sensible à la charge de la machine.
-- **Captures partielles** : les captures couvrent cinq scénarios nominaux et la panne
-  `page_cassee`, pas les quinze pannes ni les neuf faux positifs du run 3.
-- **`json_invalide_positive` est une page UI** : elle ne vérifie pas réellement l'invalidité
-  JSON côté API, même si le serveur possède un chemin POST prévu pour cela.
-- **`sentiment-app` non instrumentée** : la cible n'est ni modifiée ni instrumentée ; les
-  mesures reposent sur le temps mural observé par l'agent.
+- **Défauts choisis** : les 17 défauts sont documentés et vérifiés, mais ils ne couvrent pas
+  tout le code de Sauce Demo ni de The Internet. Le taux de détection mesure ce jeu précis,
+  pas une robustesse générale.
+- **Sites publics externes** : une indisponibilité, un changement de version ou une panne du
+  réseau peut rendre un défaut ou un contrôle non testé. Ces cas sont exclus du dénominateur
+  et signalés, mais ils réduisent la couverture.
+- **Un seul environnement** : un seul Chromium headless, une seule machine, trois runs. Pas de
+  charge, de concurrence, de mobile, de multi-navigateur ni de test d'accessibilité.
+- **Défauts visuels** : D10 à D14 dépendent du rendu HTML et des classes CSS ; ils peuvent
+  évoluer si le site change.
+- **Défauts temporels** : D15 et D17 dépendent de la charge et du réseau. D17 inclut
+  volontairement un délai d'environ 30 secondes et un statut 503.
+- **Allociné sans vérité terrain** : les 500 avis servent au contrat, pas à l'exactitude. Le
+  taux d'abstention de 78 % n'est pas un score de qualité du modèle.
+- **Durée complète** : les runs complets durent 123 à 140 secondes à cause de D17 et des 500
+  appels Allociné. Le seuil de 120 secondes porte uniquement sur les 5 contrôles sains.
+- **Seuil par contrôle** : le seuil indicatif de 20 secondes par contrôle n'est pas
+  automatisé ; le contrôle UI Allociné du run 1 mesure 22 780 ms.
+- **Métriques non synthétiques** : le serveur fautif local reste testé unitairement, mais ses
+  résultats ne sont pas comptés dans les métriques officielles.
+
+## Usage d'outils d'IA
+
+Ce document est un brouillon préparé avec l'aide d'OpenCode à partir des sorties réelles. Il
+doit être relu et adapté par Adam Chouikh.

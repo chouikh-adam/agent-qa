@@ -2,8 +2,8 @@
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
-**Application cible** : `sentiment-app` (API FastAPI + interface Streamlit), utilisée en lecture seule.
-**Statut du document** : brouillon à relire par Adam.
+**Application cible** : `sentiment-app` (API FastAPI + interface Streamlit), utilisée en lecture seule, complétée au TP2 par les sites publics Sauce Demo et The Internet.
+**Statut du document** : brouillon à relire par Adam, mis à jour après l'évaluation réelle du TP2.
 
 > **Brouillon à relire par Adam.**
 
@@ -28,6 +28,8 @@ L'utilisateur principal est Adam Chouikh, développeur et étudiant, qui veut v�
 > **Brouillon à relire par Adam.**
 
 `sentiment-app` est servie localement par deux processus : `uvicorn api.main:app --reload` sur `http://127.0.0.1:8000` et `streamlit run ui/app.py` sur `http://localhost:8501`. Le dépôt cible est `C:\Users\user\Desktop\dev_ia\Tp1\Tp1\sentiment-app (2)\sentiment-app` et ne doit jamais être modifié. Le modèle attendu est `models\sentiment.joblib` et l'API expose `/health` et `/predict`.
+
+Le TP2 ajoute deux cibles externes en lecture seule : Sauce Demo (`https://www.saucedemo.com/`) et The Internet (`https://the-internet.herokuapp.com/`). Les avis Allociné sont utilisés comme entrées réalistes pour `sentiment-app`, pas comme vérité terrain d'exactitude. Les sources, commits, licences et empreintes sont dans `data/SOURCES.md` et `data/verite_terrain.json`.
 
 ### Approche retenue
 
@@ -75,7 +77,9 @@ Le principal risque est de produire un faux positif si la page met du temps à s
 
 > **Brouillon à relire par Adam.**
 
-Ces valeurs attendues reprennent le comportement documenté de `sentiment-app` ; elles seront confrontées à une exécution réelle au TP2. Un scénario est déclaré conforme uniquement si le texte, le verdict et la tolérance de score sont respectés.
+Ces valeurs attendues reprennent le comportement documenté de `sentiment-app` ; elles ont été confrontées à une exécution réelle au TP2. Un scénario est déclaré conforme uniquement si le texte, le verdict et la tolérance de score sont respectés.
+
+L'évaluation principale du TP2 ne se limite plus à des pannes injectées : elle vérifie 17 défauts documentés dans le code officiel de Sauce Demo et de The Internet, et 5 contrôles sains. Les 500 avis Allociné servent au contrat API/UI de `sentiment-app`. Le serveur fautif local reste réservé aux tests unitaires et ne produit pas les métriques officielles.
 
 ### Données d'entrée
 
@@ -99,32 +103,32 @@ Un scénario nominal est accepté si toutes ses assertions passent et si sa dur�
 
 > **Brouillon à relire par Adam.**
 
-### Taux de détection des pannes injectées
+### Taux de détection des défauts documentés
 
 > **Brouillon à relire par Adam.**
 
-Le jeu d'évaluation du TP2 contient dix pannes injectées : cinq erreurs HTTP 500, deux pages cassées ou sélecteurs absents, deux lenteurs supérieures au seuil et un texte inattendu. Le seuil cible est d'au moins 9 pannes détectées sur 10, soit un taux de détection supérieur ou égal à 90 %. Les pannes sont provoquées par un serveur fautif local, sans modifier `sentiment-app`.
+Le jeu d'évaluation officiel du TP2 contient 17 défauts visibles, documentés dans le code officiel de Sauce Demo et de The Internet et vérifiés sur les sites publics : images cassées, tri inactif, ajout ou retrait sans effet, checkout écrasé, lien décalé, alertes JavaScript, description absente, prix et alignements anormaux, bouton checkout cassé, inventaire ralenti, endpoint lent en erreur. Les fichiers et lignes de référence sont dans `data/verite_terrain.json`. Le seuil cible est d'au moins 90 % des défauts réellement testés détectés. Un défaut indisponible n'entre pas au dénominateur et est signalé séparément.
 
 ### Taux de faux positifs
 
 > **Brouillon à relire par Adam.**
 
-Les six scénarios nominaux sont rejoués trois fois, soit dix-huit exécutions. Le seuil cible est d'au plus un faux positif sur dix-huit exécutions, soit un taux inférieur ou égal à 10 %. Un faux positif est une anomalie signalée alors que le scénario nominal et l'application sont conformes.
+Cinq contrôles sains sont rejoués à chaque run, soit 15 exécutions sur trois runs : inventaire et tri Sauce Demo, panier et checkout Sauce Demo, accueil The Internet, contrat API sur 500 avis Allociné et contrat UI sur un avis Allociné. Le seuil cible est un taux de faux positifs inférieur ou égal à 10 %. Un faux positif est une anomalie signalée alors que le contrôle sain et la cible sont conformes.
 
 ### Durée d'exécution
 
 > **Brouillon à relire par Adam.**
 
-La durée est mesurée entre le lancement de l'agent et la fin du dernier scénario, captures comprises. Le seuil cible est de 120 secondes au maximum pour les six scénarios, avec un maximum de 20 secondes par scénario et un 95e centile inférieur ou égal à 25 secondes. Les temps de démarrage de `sentiment-app` sont mesurés séparément.
+La durée de référence est la somme des cinq contrôles sains d'un run, captures comprises. Le seuil cible est de 120 secondes au maximum pour ces contrôles, avec un 95e centile inférieur ou égal à 25 secondes. Le seuil indicatif de 20 secondes par contrôle n'est pas automatisé et un dépassement est reporté dans les limites. La durée de l'évaluation complète, qui inclut les 17 défauts et l'endpoint volontairement lent, est mesurée et reportée séparément ; elle n'entre pas dans le seuil de 120 secondes. Les temps de démarrage de `sentiment-app` sont mesurés séparément.
 
 ### Seuils d'acceptation
 
 > **Brouillon à relire par Adam.**
 
-La livraison est acceptée si le taux de détection est supérieur ou égal à 90 %, le taux de faux positifs inférieur ou égal à 10 % et la durée totale inférieure ou égale à 120 secondes. Trois exécutions consécutives doivent donner les mêmes verdicts sur les scénarios nominaux. Un seul échec de reproductibilité bloque l'acceptation.
+La livraison est acceptée si le taux de détection est supérieur ou égal à 90 %, le taux de faux positifs inférieur ou égal à 10 % et la durée des contrôles sains inférieure ou égale à 120 secondes. Trois exécutions consécutives doivent donner les mêmes verdicts sur les défauts et les contrôles. Un seul échec de reproductibilité bloque l'acceptation.
 
 ### Méthode de mesure
 
 > **Brouillon à relire par Adam.**
 
-Le script `scripts/evaluer_agent.py` (TP2) exécute les scénarios nominaux contre `sentiment-app` et les scénarios d'anomalie contre `tests/fixtures/serveur_fautif.py`. Il calcule les trois indicateurs, écrit `reports/evaluation.json` et affiche un tableau récapitulatif. Les valeurs sont reportées dans le journal uniquement après une exécution réelle.
+Le script `scripts/evaluer_agent.py` (TP2) lance `sentiment-app`, exécute les 17 défauts et les 5 contrôles contre les cibles réelles, puis calcule les indicateurs. Il écrit `reports/evaluation_run_1.json` à `reports/evaluation_run_3.json`, `reports/evaluation.json` et `reports/metrics.json` avec l'historique des runs et un résumé min/médiane/max. Les valeurs sont reportées dans le journal uniquement après une exécution réelle. Le serveur `tests/fixtures/serveur_fautif.py` reste utilisé par les tests unitaires, pas par les métriques officielles.

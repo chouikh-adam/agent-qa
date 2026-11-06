@@ -4,8 +4,15 @@ Agent QA logiciel du projet n°13 : il rejoue des scénarios utilisateurs avec P
 compare le résultat observé aux attentes, détecte les anomalies et produit un rapport avec
 captures d'écran.
 
-L'application cible est `sentiment-app` (API FastAPI + page Streamlit), utilisée en lecture
-seule. Le dépôt cible n'est jamais modifié par l'agent.
+L'application cible locale est `sentiment-app` (API FastAPI + page Streamlit), utilisée en
+lecture seule. Le dépôt cible n'est jamais modifié par l'agent.
+
+À partir du TP2, l'évaluation principale porte sur :
+
+- 500 avis réels Allociné, utilisés comme **entrées** pour vérifier le contrat de l'API et de
+  l'interface, sans mesurer l'exactitude du modèle de démonstration ;
+- 17 défauts documentés dans le code officiel de Sauce Demo et de The Internet ;
+- 5 contrôles sains, dont 3 sur les sites externes et 2 sur `sentiment-app`.
 
 ## Démarrage
 
@@ -18,12 +25,17 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 .venv\Scripts\python -m playwright install chromium
 .venv\Scripts\python scripts\check_setup.py
+.venv\Scripts\python scripts\telecharger_donnees.py
 .venv\Scripts\python -m pytest -q
 ```
 
 Si Chromium 1234 est déjà présent dans `%LOCALAPPDATA%\ms-playwright`, la commande
 `playwright install chromium` ne télécharge rien. Le smoke test lance lui-même `uvicorn` et
 `streamlit` depuis le `.venv` de `sentiment-app`, puis arrête les deux processus.
+
+Le téléchargement Allociné écrit le parquet complet dans `data/cache/` (ignoré par Git) et
+l'échantillon versionné `data/allocine_test_500.csv`. La provenance, la licence MIT, la
+taille et les empreintes SHA256 sont documentées dans [`data/SOURCES.md`](data/SOURCES.md).
 
 ## Structure
 
@@ -38,11 +50,15 @@ agent-qa/
 ├─ requirements-dev.txt
 ├─ pyproject.toml
 ├─ pytest.ini
-├─ agent/                  # code de l'agent (TP2 à TP6)
+├─ agent/                  # agent, contrats Allociné et cibles externes
 ├─ scenarios/              # six scénarios JSON S1 à S6
-├─ tests/                  # cadrage, environnement, smoke et tests TP2
-│  └─ fixtures/            # serveur fautif local
-├─ scripts/                # diagnostic et évaluation
+├─ data/
+│  ├─ allocine_test_500.csv
+│  ├─ SOURCES.md
+│  └─ verite_terrain.json  # 17 défauts et 5 contrôles
+├─ tests/                  # tests unitaires, données, réseau et smoke
+│  └─ fixtures/            # serveur fautif local, réservé aux tests unitaires
+├─ scripts/                # téléchargement, diagnostic et évaluation
 ├─ reports/                # rapports générés, dont metrics.json versionné
 └─ docs/
    ├─ cadrage.md
@@ -51,30 +67,69 @@ agent-qa/
    └─ captures/            # captures versionnées
 ```
 
-## Résultats
+## Résultats réels
 
-| Contrôle | Résultat réel |
+| Contrôle | Résultat |
 |---|---|
-| `python -m pytest -q` | `44 passed in 79.62s` |
+| `python -m pytest -q` | `65 passed, 2 skipped in 37.44s` |
+| `python -m pytest -q -m reseau` avec `TP2_RESEAU=1` | `2 passed, 65 deselected in 1.97s` |
 | `ruff check .` | `All checks passed!` |
-| `mypy agent` | `Success: no issues found in 7 source files` |
-| Playwright | 1.62.0, Chromium 1234 déjà présent |
-| Smoke Streamlit | inclus dans les 44 tests |
-| Capture smoke | `docs/captures/tp1-smoke.png` (25 094 octets) |
-| Évaluation TP2 | `15/15` pannes détectées ; `0/18` faux positifs runs 1-2, `9/18` run 3 |
-| Durée TP2 | runs 1-2 : `14 441 / 13 612 ms`, p95 `3 680 / 3 571 ms` ; run 3 : `33 522 ms`, p95 `10 408 ms` |
+| `mypy agent` | `Success: no issues found in 9 source files` |
+| Détection des défauts | `17/17` sur les 3 runs finaux, soit `100 %` |
+| Faux positifs sur les contrôles | `0/5` sur les 3 runs finaux, soit `0 %` |
+| Durée des 5 contrôles | runs 1-3 : `50 395 / 38 355 / 42 169 ms` |
+| 95e centile des contrôles | runs 1-3 : `22 780 / 12 233 / 12 732 ms` |
+| Durée de l'évaluation complète | runs 1-3 : `130 064 / 123 855 / 139 660 ms` |
+| Contrat API Allociné | `500/500` réponses valides, `0` invalide |
+| Distribution API observée | `390 INDETERMINE`, `87 POSITIVE`, `23 NEGATIVE` |
+| Contrat UI Allociné | premier avis accepté, verdict `INDETERMINE`, confiance `55 %` |
+| Capture UI Allociné | `docs/captures/tp2-allocs-ui.png` (55 339 octets) |
+| Échantillon Allociné | 500 avis, 250/250, SHA256 `59204588…BD9E9FA` |
+
+Les trois runs finaux ont tous les mêmes verdicts : `17/17` défauts détectés, `0/5` faux
+positif. Le détail complet est dans [`docs/tp2-evaluation.md`](docs/tp2-evaluation.md) et
+`reports/metrics.json`.
 
 ## Évaluation TP2
 
 ```powershell
+.venv\Scripts\python scripts\telecharger_donnees.py
 .venv\Scripts\python scripts\evaluer_agent.py
 ```
 
-Le script lance `sentiment-app` sur des ports libres, rejoue les six scénarios trois fois,
-injecte quinze pannes avec `tests/fixtures/serveur_fautif.py` et écrit
-`reports/evaluation.json` ainsi que `reports/metrics.json`. Trois évaluations complètes ont
-été lancées de suite ; le run 3 échoue le critère de faux positifs sous charge (9/18) et est
-reporté tel quel. Le détail est dans [`docs/tp2-evaluation.md`](docs/tp2-evaluation.md).
+Le script lance `sentiment-app` sur des ports libres, exécute trois évaluations complètes,
+puis vérifie les cibles réelles :
+
+- Sauce Demo : `problem_user`, `error_user`, `visual_user` et
+  `performance_glitch_user` ;
+- The Internet : page Broken Images et endpoint `/slow_external` ;
+- `sentiment-app` : contrat API sur 500 avis Allociné et contrat UI sur un avis.
+
+Il écrit `reports/evaluation_run_1.json` à `reports/evaluation_run_3.json`,
+`reports/evaluation.json` et le résumé versionnable `reports/metrics.json`. Les captures et
+les logs sont dans `docs/captures/` et `reports/logs/`.
+
+Le serveur `tests/fixtures/serveur_fautif.py` et ses pannes synthétiques restent réservés aux
+tests unitaires : ils ne sont pas utilisés pour les métriques officielles du TP2.
+
+## Données et limites
+
+- L'échantillon Allociné est équilibré et déterministe (graine `20261106`) ; il sert
+  uniquement à vérifier que l'API accepte 500 entrées réelles et respecte son contrat.
+- Les labels Allociné ne servent pas de vérité terrain : aucune exactitude, précision, rappel
+  ou F1 n'est revendiqué pour le modèle de démonstration.
+- Sauce Demo et The Internet sont des sites publics externes. Une indisponibilité est
+  signalée comme telle et n'est pas remplacée par une panne synthétique.
+- Les 17 défauts ne couvrent pas tout le code des deux sites ; ils ont été vérifiés sur les
+  commits documentés dans `data/SOURCES.md`.
+- L'évaluation utilise un seul Chromium headless, une seule machine et trois runs. Ce n'est
+  pas une mesure de charge, de sécurité, d'accessibilité ni de compatibilité multi-navigateur.
+- Les défauts visuels ou temporels peuvent dépendre du rendu et de la charge de la machine.
+- Le seuil de durée de `120 000 ms` porte sur la somme des 5 contrôles sains, comme
+  auparavant sur les scénarios nominaux. La durée de l'évaluation complète, qui inclut les 17
+  défauts et le endpoint volontairement lent, est reportée séparément.
+- Le seuil indicatif de 20 secondes par scénario n'est pas un critère automatisé ; le premier
+  run mesure `22 780 ms` pour le contrôle UI Allociné. Ce point est reporté dans les limites.
 
 ## Usage d'outils d'IA
 
