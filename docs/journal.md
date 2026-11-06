@@ -454,6 +454,123 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 > `agent/config.py` n'a été modifié et aucun résultat synthétique n'entre dans les métriques
 > officielles.
 
+## TP3 : API de l'agent (FastAPI)
+
+### T13 — Tests de l'API
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_api.py -q
+```
+
+**Attendu** : la sante, la liste blanche, les erreurs `422` et `404`, le lancement en tache de
+fond et le rapport en memoire sont couverts.
+
+**Obtenu** :
+
+```text
+9 passed, 1 warning in 11.02s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests injectent une cible de test et un executeur
+> deterministe pour ne pas dependre de Playwright. Le test de lancement verifie que le
+> rapport JSON est ecrit et relu depuis l'etat memoire.
+
+Capture : non applicable pour ce controle en ligne de commande.
+
+### T14 — Appels reels avec curl.exe
+
+```powershell
+curl.exe -s -w "`nHTTP %{http_code}`n" "http://127.0.0.1:8100/health"
+curl.exe -s -w "`nHTTP %{http_code}`n" -X POST -H "Content-Type: application/json" -d '{\"cible\":\"sentiment-app\",\"scenarios\":[\"S1\"]}' "http://127.0.0.1:8100/runs"
+curl.exe -s -w "`nHTTP %{http_code}`n" "http://127.0.0.1:8100/runs/run-0001"
+```
+
+**Attendu** : `GET /health` repond `200`, `POST /runs` cree un run en `202`, puis
+`GET /runs/run-0001` renvoie l'etat `termine` et le rapport du scenario `S1`.
+
+**Obtenu** :
+
+```text
+GET /health
+{"status":"ok","version":"0.1.0","cibles":["sentiment-app"],"horodatage":"2026-11-06T20:22:16+00:00"}
+HTTP 200
+
+POST /runs
+{"id":"run-0001","cible":"sentiment-app","statut":"en_attente","scenarios":["S1"],"cree_le":"2026-11-06T20:22:16+00:00","demarre_le":null,"termine_le":null,"erreur":null,"rapport":null}
+HTTP 202
+
+GET /runs/run-0001
+{"id":"run-0001","cible":"sentiment-app","statut":"termine","scenarios":["S1"],"cree_le":"2026-11-06T20:22:16+00:00","demarre_le":"2026-11-06T20:22:16+00:00","termine_le":"2026-11-06T20:22:16+00:00","erreur":null,"rapport":{"genere_le":"2026-11-06T20:22:16+00:00","resultats":[{"id":"S1","nom":"Sante de l'API","type":"api","conforme":true,"duree_ms":101,"capture":null,"anomalies":[],"details":{"etapes":1,"statut":200,"corps":"{\"status\":\"OK\",\"model\":\"tfidf-logreg (TP2, models/sentiment.joblib)\"}","json":{"status":"OK","model":"tfidf-logreg (TP2, models/sentiment.joblib)"},"duree_ms":101}}]}}
+HTTP 200
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le run a ete execute contre l'application cible reelle,
+> demarree sur le port `8000`. Le scenario `S1` est conforme en `101 ms`. Aucune valeur n'a
+> ete modifiee apres l'execution.
+
+Capture : voir T15 pour la documentation interactive.
+
+### T15 — Capture Playwright de /docs
+
+```powershell
+.venv\Scripts\python C:\Users\user\AppData\Local\Temp\opencode\tp3_capture.py
+```
+
+**Attendu** : ouvrir la documentation interactive reelle avec Chromium et produire une capture
+non vide.
+
+**Obtenu** :
+
+```text
+capture=C:\Users\user\Desktop\PRojet_dev\agent-qa\docs\captures\tp3-api-docs.png
+taille=41973
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La capture correspond a la page `/docs` servie par
+> l'application FastAPI locale. Aucune image n'a ete fabriquee.
+
+![TP3 : documentation FastAPI](captures/tp3-api-docs.png)
+
+### T16 — Qualite statique et suite complete
+
+```powershell
+.venv\Scripts\ruff check .
+.venv\Scripts\mypy agent api
+.venv\Scripts\python -m pytest -q
+```
+
+**Attendu** : aucune remarque de ruff, aucune erreur de typage et tous les tests passent.
+
+**Obtenu** :
+
+```text
+All checks passed!
+Success: no issues found in 12 source files
+74 passed, 2 skipped, 1 warning in 41.08s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les deux tests reseau restent ignores sans
+> `TP2_RESEAU=1`. L'avertissement Starlette sur `httpx` est informatif et n'empeche pas les
+> tests de l'API de passer.
+
+Capture : non applicable pour ce controle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

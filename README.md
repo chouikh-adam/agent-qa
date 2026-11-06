@@ -51,6 +51,8 @@ agent-qa/
 ├─ pyproject.toml
 ├─ pytest.ini
 ├─ agent/                  # agent, contrats Allociné et cibles externes
+├─ api/                    # API FastAPI de lancement et de suivi
+├─ ui/                     # interface Streamlit (TP5)
 ├─ scenarios/              # six scénarios JSON S1 à S6
 ├─ data/
 │  ├─ allocine_test_500.csv
@@ -111,6 +113,19 @@ les logs sont dans `docs/captures/` et `reports/logs/`.
 
 Le serveur `tests/fixtures/serveur_fautif.py` et ses pannes synthétiques restent réservés aux
 tests unitaires : ils ne sont pas utilisés pour les métriques officielles du TP2.
+
+## API TP3
+
+L'API FastAPI expose `GET /health`, `POST /runs` et `GET /runs/{id}`. Seule la cible
+`sentiment-app` est autorisée par liste blanche ; les runs sont exécutés en tâche de fond et
+leur état reste en mémoire.
+
+```powershell
+.venv\Scripts\python -m uvicorn api.main:app --host 127.0.0.1 --port 8100
+```
+
+Documentation interactive : `http://127.0.0.1:8100/docs`. Le détail des vérifications réelles
+et des erreurs `422`/`404` est dans [`docs/tp3-api.md`](docs/tp3-api.md).
 
 ## Données et limites
 
