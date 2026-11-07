@@ -1,4 +1,4 @@
-"""Tests des fonctions pures de l'interface Streamlit."""
+﻿"""Tests des fonctions pures de l'interface Streamlit."""
 from __future__ import annotations
 
 from ui import app
@@ -35,6 +35,7 @@ def test_lignes_resultats_et_resume() -> None:
             "Verdict": "conforme",
             "Duree (ms)": 4,
             "Anomalies": 0,
+            "Avertissements": 0,
         },
         {
             "Scenario": "S2",
@@ -43,6 +44,7 @@ def test_lignes_resultats_et_resume() -> None:
             "Verdict": "anomalie",
             "Duree (ms)": 12,
             "Anomalies": 1,
+            "Avertissements": 0,
         },
     ]
     assert app.resume_rapport(rapport) == {
@@ -75,3 +77,4 @@ def test_message_api_injoignable_contient_la_commande() -> None:
     assert "http://127.0.0.1:9" in message
     assert "uvicorn api.main:app" in message
     assert "connexion refusee" in message
+

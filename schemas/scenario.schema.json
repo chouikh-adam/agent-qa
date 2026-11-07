@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-qa.local/schemas/scenario.schema.json",
+  "title": "Scenario agent-qa",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "nom", "type", "etapes", "attendus"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "nom": {"type": "string", "minLength": 1},
+    "type": {"enum": ["api", "ui"]},
+    "max_duration_ms": {"type": "integer", "minimum": 1},
+    "etapes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["action"],
+        "properties": {
+          "action": {
+            "enum": [
+              "get",
+              "post",
+              "goto",
+              "remplir",
+              "cliquer",
+              "choisir",
+              "attendre_texte",
+              "attendre_selecteur",
+              "televerser"
+            ]
+          },
+          "url": {"type": "string", "minLength": 1},
+          "selecteur": {"$ref": "#/$defs/selecteur"},
+          "role": {"type": "string", "minLength": 1},
+          "nom": {"type": "string", "minLength": 1},
+          "valeur": {},
+          "texte": {"type": "string", "minLength": 1},
+          "fichier": {"type": "string", "minLength": 1},
+          "json": {"type": "object"},
+          "timeout_ms": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "attendus": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {
+            "enum": [
+              "status",
+              "json_valide",
+              "json_champ",
+              "texte_visible",
+              "score",
+              "selecteur_visible",
+              "nombre_elements",
+              "url_contient",
+              "texte_selecteur_contient",
+              "somme_egale"
+            ]
+          },
+          "valeur": {},
+          "champ": {"type": "string", "minLength": 1},
+          "contient": {"type": "string"},
+          "texte": {"type": "string", "minLength": 1},
+          "min": {"type": "integer"},
+          "max": {"type": "integer"},
+          "minimum": {"type": "integer"},
+          "maximum": {"type": "integer"},
+          "egal": {"type": "integer"},
+          "tolerance": {"type": "number", "minimum": 0},
+          "selecteur": {"$ref": "#/$defs/selecteur"},
+          "selecteur_elements": {"$ref": "#/$defs/selecteur"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "selecteur": {
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        }
+      ]
+    }
+  }
+}

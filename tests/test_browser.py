@@ -38,3 +38,14 @@ def test_navigateur_non_ouvert_leve_une_erreur() -> None:
     navigateur = Navigateur()
     with pytest.raises(RuntimeError, match="navigateur non ouvert"):
         navigateur.ouvrir("about:blank", 1000)
+
+
+def test_options_headless_slow_mo_et_https() -> None:
+    navigateur = Navigateur(
+        headless=False,
+        slow_mo_ms=25,
+        ignore_https_errors=True,
+    )
+    assert navigateur.headless is False
+    assert navigateur.slow_mo_ms == 25
+    assert navigateur.ignore_https_errors is True

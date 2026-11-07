@@ -1,4 +1,4 @@
-"""Tests de l'API FastAPI avec injection d'une cible et d'un executeur de test."""
+﻿"""Tests de l'API FastAPI avec injection d'une cible et d'un executeur de test."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,16 +7,27 @@ from fastapi.testclient import TestClient
 
 from agent import checks, config
 from agent.runner import ResultatScenario
-from api.main import CibleAutorisee, creer_app
+from agent.targets import Cible
+from api.main import creer_app
 
 
-def _cible(dossier: Path) -> CibleAutorisee:
-    return CibleAutorisee(
-        identifiant="cible-test",
+def _cible(dossier: Path) -> Cible:
+    return Cible(
+        nom="cible-test",
+        description="Cible de test",
+        base_url="http://127.0.0.1:2",
         api_url="http://127.0.0.1:1",
         ui_url="http://127.0.0.1:2",
-        scenarios_dir=config.SCENARIOS_DIR,
+        ignore_https_errors=False,
         dossier_cible=dossier,
+        seuils={
+            "api_ms": 2000,
+            "ui_ms": 6000,
+            "navigation_ms": 30000,
+            "action_ms": 5000,
+            "lot_ms": 60000,
+        },
+        scenarios_dir=config.CIBLES_DIR / "sentiment-app" / "scenarios",
     )
 
 
@@ -42,6 +53,16 @@ def test_sante_liste_les_cibles_autorisees(tmp_path: Path) -> None:
     assert corps["horodatage"]
 
 
+def test_cibles_expose_les_scenarios(tmp_path: Path) -> None:
+    app = creer_app({"cible-test": _cible(tmp_path)}, reports_dir=tmp_path)
+    with TestClient(app) as client:
+        reponse = client.get("/cibles")
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps[0]["nom"] == "cible-test"
+    assert corps[0]["scenarios"][0]["id"] == "S1"
+
+
 def test_cible_non_autorisee_refusee_en_422(tmp_path: Path) -> None:
     app = creer_app({"cible-test": _cible(tmp_path)}, reports_dir=tmp_path)
     with TestClient(app) as client:
@@ -61,8 +82,8 @@ def test_run_inconnu_refuse_en_404(tmp_path: Path) -> None:
 def test_lancement_et_rapport_en_memoire(tmp_path: Path) -> None:
     appels: list[str] = []
 
-    def executeur(scenario: dict[str, object], cible: CibleAutorisee) -> ResultatScenario:
-        assert cible.identifiant == "cible-test"
+    def executeur(scenario: dict[str, object], cible: Cible) -> ResultatScenario:
+        assert cible.nom == "cible-test"
         appels.append(str(scenario["id"]))
         return _resultat(scenario)
 
@@ -119,8 +140,8 @@ def test_champ_inconnu_refuse_en_422(tmp_path: Path) -> None:
 
 
 def test_echec_de_l_executeur_est_conserve(tmp_path: Path) -> None:
-    def executeur(scenario: dict[str, object], cible: CibleAutorisee) -> ResultatScenario:
-        raise RuntimeError(f"panne volontaire sur {cible.identifiant}")
+    def executeur(scenario: dict[str, object], cible: Cible) -> ResultatScenario:
+        raise RuntimeError(f"panne volontaire sur {cible.nom}")
 
     app = creer_app(
         {"cible-test": _cible(tmp_path)}, executeur=executeur, reports_dir=tmp_path
@@ -138,7 +159,7 @@ def test_echec_de_l_executeur_est_conserve(tmp_path: Path) -> None:
 
 
 def test_resultat_avec_anomalie_reste_serialisable(tmp_path: Path) -> None:
-    def executeur(scenario: dict[str, object], cible: CibleAutorisee) -> ResultatScenario:
+    def executeur(scenario: dict[str, object], cible: Cible) -> ResultatScenario:
         return ResultatScenario(
             scenario_id=str(scenario["id"]),
             nom=str(scenario["nom"]),
@@ -159,3 +180,4 @@ def test_resultat_avec_anomalie_reste_serialisable(tmp_path: Path) -> None:
     resultat = lecture.json()["rapport"]["resultats"][0]
     assert resultat["conforme"] is False
     assert resultat["anomalies"][0]["type"] == checks.ERREUR_HTTP
+

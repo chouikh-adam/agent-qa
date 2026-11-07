@@ -6,7 +6,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from api.main import CibleAutorisee, creer_app
+from agent.targets import Cible
+from api.main import creer_app
 from tests.fixtures.serveur_fautif import ServeurFautif
 
 
@@ -33,12 +34,22 @@ def test_api_runner_et_rapport_de_bout_en_bout(tmp_path: Path) -> None:
     scenarios_dir.mkdir()
     _ecrire_scenario(scenarios_dir, "integration")
     with ServeurFautif("score_limite_haut") as serveur:
-        cible = CibleAutorisee(
-            identifiant="cible-integrale",
+        cible = Cible(
+            nom="cible-integrale",
+            description="Cible d'integration",
+            base_url=serveur.url,
             api_url=serveur.url,
             ui_url=serveur.url,
+            ignore_https_errors=False,
             scenarios_dir=scenarios_dir,
             dossier_cible=tmp_path,
+            seuils={
+                "api_ms": 2000,
+                "ui_ms": 6000,
+                "navigation_ms": 30000,
+                "action_ms": 5000,
+                "lot_ms": 60000,
+            },
         )
         app = creer_app({"cible-integrale": cible}, reports_dir=tmp_path)
         with TestClient(app) as client:

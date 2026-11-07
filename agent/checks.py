@@ -11,6 +11,7 @@ PAGE_CASSEE = "page_cassee"
 ELEMENT_ABSENT = "element_absent"
 CONTENU_INATTENDU = "contenu_inattendu"
 LENTEUR = "lenteur"
+AUTHENTIFICATION_REQUISE = "authentification_requise"
 
 MOTS_RESULTAT = (
     "Avis positif",
@@ -144,8 +145,55 @@ def verifier_duree(duree_ms: int, maximum_ms: int) -> list[Anomalie]:
     ]
 
 
-def classer_echec_page(contenu: str, texte_attendu: str) -> Anomalie:
+def verifier_url(url: str, contient: str) -> list[Anomalie]:
+    if contient in url:
+        return []
+    return [
+        Anomalie(
+            CONTENU_INATTENDU,
+            f"URL {url!r} ne contient pas {contient!r}",
+            {"url": url, "contient": contient},
+        )
+    ]
+
+
+def verifier_nombre(
+    observe: int,
+    egal: int | None = None,
+    minimum: int | None = None,
+) -> list[Anomalie]:
+    if egal is not None and observe != egal:
+        return [
+            Anomalie(
+                CONTENU_INATTENDU,
+                f"nombre d'elements {observe} au lieu de {egal}",
+                {"observe": observe, "attendu": egal},
+            )
+        ]
+    if minimum is not None and observe < minimum:
+        return [
+            Anomalie(
+                ELEMENT_ABSENT,
+                f"nombre d'elements {observe} inferieur au minimum {minimum}",
+                {"observe": observe, "minimum": minimum},
+            )
+        ]
+    return []
+
+
+def classer_echec_page(
+    contenu: str,
+    texte_attendu: str,
+    vocabulaire_erreur: tuple[str, ...] = (),
+) -> Anomalie:
     """Classe un echec d'interface a partir du contenu HTML reellement affiche."""
+    for message in vocabulaire_erreur:
+        if message and message in contenu:
+            return Anomalie(
+                PAGE_CASSEE,
+                f"la page affiche le message d'erreur {message!r}",
+                {"extrait": contenu[:300], "message": message},
+            )
     if "Page temporairement indisponible" in contenu:
         return Anomalie(
             PAGE_CASSEE,

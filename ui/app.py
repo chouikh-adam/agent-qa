@@ -14,14 +14,6 @@ sys.path.insert(0, str(RACINE))
 from ui import client  # noqa: E402
 
 API_URL_DEFAUT = os.environ.get("AGENT_QA_API_URL", "http://127.0.0.1:8100")
-SCENARIOS = {
-    "S1": "Sante de l'API",
-    "S2": "Avis positif via l'interface",
-    "S3": "Avis negatif via l'interface",
-    "S4": "Abstention via l'interface",
-    "S5": "Texte refuse via l'interface",
-    "S6": "Lot CSV via l'interface",
-}
 STATUTS = {
     "en_attente": "En attente",
     "en_cours": "En cours",
@@ -47,6 +39,7 @@ def lignes_resultats(rapport: dict[str, Any]) -> list[dict[str, Any]]:
                 "Verdict": "conforme" if resultat.get("conforme") else "anomalie",
                 "Duree (ms)": resultat.get("duree_ms", 0),
                 "Anomalies": len(resultat.get("anomalies", [])),
+                "Avertissements": len(resultat.get("avertissements", [])),
             }
         )
     return lignes
@@ -116,6 +109,16 @@ def _afficher_run(api_url: str, identifiant: str) -> None:
             with st.expander(f"Anomalies {resultat.get('id', '?')}"):
                 for anomalie in anomalies:
                     st.write(f"- {anomalie.get('type', '?')} : {anomalie.get('message', '')}")
+            avertissements = (
+                resultat.get("avertissements", []) if isinstance(resultat, dict) else []
+            )
+            if avertissements:
+                with st.expander(f"Avertissements {resultat.get('id', '?')}"):
+                    for avertissement in avertissements:
+                        st.write(
+                            f"- {avertissement.get('type', '?')} : "
+                            f"{avertissement.get('message', '')}"
+                        )
 
     if st.button("Nouveau run"):
         st.session_state.pop("run_id", None)
@@ -124,7 +127,9 @@ def _afficher_run(api_url: str, identifiant: str) -> None:
 def main() -> None:
     st.set_page_config(page_title="Agent QA logiciel", layout="wide")
     st.title("Agent QA logiciel")
-    st.caption("Lancement et suivi des scenarios de l'agent QA sur sentiment-app.")
+    st.caption(
+        "Lancement et suivi des scenarios de l'agent QA sur les cibles declarees."
+    )
 
     with st.sidebar:
         st.header("Connexion")
@@ -143,17 +148,50 @@ def main() -> None:
         return
 
     _afficher_sante(etat_api, api_url)
-    cibles = etat_api.get("cibles", [])
-    if not cibles:
+    noms_cibles = etat_api.get("cibles", [])
+    if not noms_cibles:
         st.warning("Aucune cible autorisee par l'API.")
         return
 
-    cible = st.selectbox("Cible", cibles)
+    try:
+        descriptions = {
+            str(item.get("nom")): item for item in client.cibles(api_url)
+        }
+    except client.ErreurClient as erreur:
+        st.error(str(erreur))
+        return
+
+    cible = st.selectbox(
+        "Cible",
+        noms_cibles,
+        format_func=lambda nom: (
+            f"{nom} - {descriptions[nom].get('description', '')}"
+            if nom in descriptions
+            else nom
+        ),
+    )
+    infos = descriptions.get(str(cible), {})
+    scenarios_cible = {
+        str(scenario.get("id")): str(scenario.get("nom", ""))
+        for scenario in infos.get("scenarios", [])
+        if isinstance(scenario, dict)
+    }
+    if infos.get("authentification_requise"):
+        st.info(
+            "Cette cible exige une authentification par variables "
+            "d'environnement cote serveur."
+        )
+    if not scenarios_cible:
+        st.warning("Cette cible n'expose aucun scenario valide.")
+        return
+
     choix = st.multiselect(
         "Scenarios",
-        list(SCENARIOS),
-        default=list(SCENARIOS),
-        format_func=lambda identifiant: f"{identifiant} - {SCENARIOS[identifiant]}",
+        list(scenarios_cible),
+        default=list(scenarios_cible),
+        format_func=lambda identifiant: (
+            f"{identifiant} - {scenarios_cible[identifiant]}"
+        ),
     )
 
     if st.button("Lancer l'agent", type="primary"):

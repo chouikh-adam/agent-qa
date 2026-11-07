@@ -11,6 +11,7 @@ requires-python = ">=3.12"
 authors = [{ name = "Adam Chouikh" }]
 dependencies = [
     "fastapi==0.162.0",
+    "jsonschema==4.26.0",
     "playwright==1.62.0",
     "pyarrow==17.0.0",
     "streamlit==1.67.0",
@@ -41,7 +42,11 @@ where = ["."]
 include = ["agent*", "api*", "ui*"]
 
 [tool.setuptools.data-files]
-scenarios = ["scenarios/*.json"]
+cibles = ["cibles/*.json"]
+"cibles/sentiment-app/scenarios" = ["cibles/sentiment-app/scenarios/*.json"]
+"cibles/sauce-demo/scenarios" = ["cibles/sauce-demo/scenarios/*.json"]
+"cibles/the-internet/scenarios" = ["cibles/the-internet/scenarios/*.json"]
+schemas = ["schemas/*.json"]
 
 [tool.ruff]
 target-version = "py312"
@@ -57,7 +62,14 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["playwright", "playwright.*", "pyarrow", "pyarrow.*"]
+module = [
+    "jsonschema",
+    "jsonschema.*",
+    "playwright",
+    "playwright.*",
+    "pyarrow",
+    "pyarrow.*",
+]
 ignore_missing_imports = true
 
 [tool.coverage.report]

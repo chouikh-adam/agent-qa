@@ -17,7 +17,7 @@ def _requete(
     url: str,
     charge: dict[str, Any] | None = None,
     timeout_s: float = 15.0,
-) -> dict[str, Any]:
+) -> Any:
     data = None
     entetes = {"Accept": "application/json"}
     if charge is not None:
@@ -41,14 +41,25 @@ def _requete(
         resultat = json.loads(corps)
     except json.JSONDecodeError as erreur:
         raise ErreurClient(f"Reponse JSON invalide depuis {url}") from erreur
-    if not isinstance(resultat, dict):
-        raise ErreurClient(f"Objet JSON attendu depuis {url}")
+    if not isinstance(resultat, (dict, list)):
+        raise ErreurClient(f"Objet ou liste JSON attendu depuis {url}")
     return resultat
 
 
 def sante(base_url: str) -> dict[str, Any]:
     """Lit GET /health et renvoie l'etat de l'API."""
-    return _requete("GET", base_url.rstrip("/") + "/health")
+    resultat = _requete("GET", base_url.rstrip("/") + "/health")
+    if not isinstance(resultat, dict):
+        raise ErreurClient(f"Objet JSON attendu depuis {base_url}/health")
+    return resultat
+
+
+def cibles(base_url: str) -> list[dict[str, Any]]:
+    """Lit GET /cibles et renvoie les cibles avec leurs scenarios."""
+    resultat = _requete("GET", base_url.rstrip("/") + "/cibles")
+    if not isinstance(resultat, list):
+        raise ErreurClient("Liste de cibles attendue depuis /cibles")
+    return [item for item in resultat if isinstance(item, dict)]
 
 
 def lancer_run(
@@ -60,10 +71,18 @@ def lancer_run(
     charge: dict[str, Any] = {"cible": cible}
     if scenarios is not None:
         charge["scenarios"] = scenarios
-    return _requete("POST", base_url.rstrip("/") + "/runs", charge)
+    resultat = _requete("POST", base_url.rstrip("/") + "/runs", charge)
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /runs")
+    return resultat
 
 
 def lire_run(base_url: str, identifiant: str) -> dict[str, Any]:
     """Lit l'etat d'un run avec GET /runs/{id}."""
     identifiant_encode = urllib.parse.quote(identifiant, safe="")
-    return _requete("GET", base_url.rstrip("/") + "/runs/" + identifiant_encode)
+    resultat = _requete(
+        "GET", base_url.rstrip("/") + "/runs/" + identifiant_encode
+    )
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /runs/{id}")
+    return resultat

@@ -1,0 +1,16 @@
+{
+  "id": "TI3",
+  "nom": "Consultation en lecture seule du menu deroulant",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{base_url}dropdown", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Dropdown List", "timeout_ms": 15000},
+    {"action": "choisir", "selecteur": "css=select", "valeur": "1", "timeout_ms": 5000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Dropdown List"},
+    {"type": "selecteur_visible", "selecteur": "css=select"},
+    {"type": "url_contient", "texte": "/dropdown"}
+  ],
+  "max_duration_ms": 15000
+}

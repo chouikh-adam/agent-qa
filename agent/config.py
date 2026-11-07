@@ -19,7 +19,20 @@ def _dossier_scenarios() -> Path:
     return ROOT / "scenarios"
 
 
+def _premier_dossier(nom: str, variable: str) -> Path:
+    surcharge = os.environ.get(variable)
+    if surcharge:
+        return Path(surcharge)
+    candidats = [ROOT / nom, Path.cwd() / nom, Path(sys.prefix) / nom]
+    for candidat in candidats:
+        if candidat.is_dir():
+            return candidat
+    return ROOT / nom
+
+
 SCENARIOS_DIR = _dossier_scenarios()
+CIBLES_DIR = _premier_dossier("cibles", "AGENT_QA_CIBLES_DIR")
+SCHEMAS_DIR = _premier_dossier("schemas", "AGENT_QA_SCHEMAS_DIR")
 REPORTS_DIR = Path(
     os.environ.get("AGENT_QA_REPORTS_DIR", str(Path.cwd() / "reports"))
 )
@@ -30,8 +43,8 @@ DEFAULT_SENTIMENT_APP = (
 )
 SENTIMENT_APP_DIR = Path(os.environ.get("SENTIMENT_APP_DIR", DEFAULT_SENTIMENT_APP))
 
-DEFAULT_API_URL = os.environ.get("SENTIMENT_API_URL", "http://127.0.0.1:8000")
-DEFAULT_UI_URL = os.environ.get("SENTIMENT_UI_URL", "http://127.0.0.1:8501")
+DEFAULT_API_URL = os.environ.get("AGENT_QA_API_URL", "http://127.0.0.1:8000")
+DEFAULT_UI_URL = os.environ.get("AGENT_QA_UI_URL", "http://127.0.0.1:8501")
 
 API_LATENCY_THRESHOLD_MS = 2000
 UI_LATENCY_THRESHOLD_MS = 6000
@@ -65,6 +78,8 @@ RELATIVE_LATENCY_ENABLED = _env_bool("AGENT_QA_RELATIVE_LATENCY", False)
 RELATIVE_LATENCY_FACTOR = _env_float("AGENT_QA_RELATIVE_LATENCY_FACTOR", 3.0)
 REFERENCE_API_LATENCY_MS = _env_int("AGENT_QA_REFERENCE_API_LATENCY_MS", 0)
 REFERENCE_UI_LATENCY_MS = _env_int("AGENT_QA_REFERENCE_UI_LATENCY_MS", 0)
+HEADLESS = _env_bool("AGENT_QA_HEADLESS", True)
+SLOW_MO_MS = _env_int("AGENT_QA_SLOW_MO_MS", 0)
 
 SEUIL_DETECTION = 0.90
 SEUIL_FAUX_POSITIFS = 0.10

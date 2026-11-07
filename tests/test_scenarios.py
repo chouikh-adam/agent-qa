@@ -27,7 +27,9 @@ def _scenario_valide() -> dict[str, object]:
 
 
 def test_les_six_scenarios_sont_valides() -> None:
-    scenarios = charger_scenarios(config.SCENARIOS_DIR)
+    scenarios = charger_scenarios(
+        config.CIBLES_DIR / "sentiment-app" / "scenarios"
+    )
     assert len(scenarios) == 6
     assert [scenario["id"] for scenario in scenarios] == [
         "S1",

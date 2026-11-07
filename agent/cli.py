@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import uvicorn
@@ -11,6 +12,7 @@ import uvicorn
 from agent import __version__, config, report, runner
 from agent.latence import ReferenceLatence
 from agent.scenarios import ScenarioInvalide, charger_scenarios
+from agent.targets import Cible, CibleInvalide, charger_cible, lister_cibles
 
 
 def _version(_: argparse.Namespace) -> int:
@@ -18,12 +20,43 @@ def _version(_: argparse.Namespace) -> int:
     return 0
 
 
+def _liste_cibles() -> int:
+    noms = lister_cibles()
+    if not noms:
+        print(f"Aucune cible dans {config.CIBLES_DIR}", file=sys.stderr)
+        return 2
+    for nom in noms:
+        try:
+            cible = charger_cible(nom)
+            description = f" - {cible.description}" if cible.description else ""
+            print(f"{cible.nom}{description}")
+        except CibleInvalide as erreur:
+            print(f"{nom} - INVALIDE : {erreur}", file=sys.stderr)
+    return 0
+
+
+def _cible_execution(args: argparse.Namespace) -> Cible:
+    nom = args.cible or "sentiment-app"
+    cible = charger_cible(nom)
+    if args.dossier_scenarios is not None:
+        cible = replace(cible, scenarios_dir=args.dossier_scenarios)
+    if args.api_url is not None:
+        cible = replace(cible, api_url=args.api_url)
+    if args.ui_url is not None:
+        cible = replace(cible, ui_url=args.ui_url)
+    if args.dossier_cible is not None:
+        cible = replace(cible, dossier_cible=args.dossier_cible)
+    return cible
+
+
 def _run(args: argparse.Namespace) -> int:
-    dossier = args.dossier_scenarios or config.SCENARIOS_DIR
+    if args.liste_cibles:
+        return _liste_cibles()
     try:
-        disponibles = charger_scenarios(dossier)
-    except (ScenarioInvalide, OSError) as erreur:
-        print(f"Erreur de chargement des scenarios : {erreur}", file=sys.stderr)
+        cible = _cible_execution(args)
+        disponibles = charger_scenarios(cible.scenarios_dir)
+    except (CibleInvalide, ScenarioInvalide, OSError) as erreur:
+        print(f"Erreur de chargement de la cible : {erreur}", file=sys.stderr)
         return 2
 
     par_id = {str(scenario["id"]): scenario for scenario in disponibles}
@@ -33,6 +66,15 @@ def _run(args: argparse.Namespace) -> int:
         print(
             f"Scenarios inconnus : {', '.join(inconnus)}. "
             f"Disponibles : {', '.join(sorted(par_id))}",
+            file=sys.stderr,
+        )
+        return 2
+
+    manquantes = cible.urls_secrets_manquants()
+    if manquantes and any(par_id[identifiant]["type"] == "ui" for identifiant in demandes):
+        print(
+            f"Authentification impossible pour {cible.nom!r} : variables "
+            f"d'environnement absentes {', '.join(manquantes)}",
             file=sys.stderr,
         )
         return 2
@@ -50,25 +92,27 @@ def _run(args: argparse.Namespace) -> int:
         resultats.append(
             runner.executer_scenario(
                 scenario,
-                api_url=args.api_url,
-                ui_url=args.ui_url,
+                cible=cible,
                 capture_path=capture,
-                dossier_cible=args.dossier_cible,
                 reference_latence=reference,
                 actif_relatif=args.relatif,
             )
         )
 
-    sortie = args.sortie or (Path.cwd() / "reports" / "cli" / "rapport.json")
-    report.ecrire_rapport(resultats, sortie)
+    sortie = args.sortie or (
+        Path.cwd() / "reports" / "cli" / cible.nom / "rapport.json"
+    )
+    report.ecrire_rapport(resultats, sortie, cible=cible)
 
     for resultat in resultats:
         verdict = "conforme" if resultat.conforme else "anomalie"
         print(
             f"{resultat.scenario_id} {verdict} {resultat.duree_ms} ms "
-            f"({len(resultat.anomalies)} anomalie(s))"
+            f"({len(resultat.anomalies)} anomalie(s), "
+            f"{len(resultat.avertissements)} avertissement(s))"
         )
     conformes = sum(1 for resultat in resultats if resultat.conforme)
+    print(f"Cible : {cible.nom}")
     print(f"Resultat : {conformes}/{len(resultats)} conformes")
     print(f"Rapport : {sortie}")
     return 0 if conformes == len(resultats) else 1
@@ -97,7 +141,17 @@ def construire_parseur() -> argparse.ArgumentParser:
 
     execution = sous_commandes.add_parser(
         "run",
-        help="Execute des scenarios et ecrit un rapport JSON.",
+        help="Execute des scenarios d'une cible et ecrit un rapport JSON.",
+    )
+    execution.add_argument(
+        "--cible",
+        default=None,
+        help="Nom de la cible dans cibles/<nom>.json (defaut : sentiment-app).",
+    )
+    execution.add_argument(
+        "--liste-cibles",
+        action="store_true",
+        help="Liste les cibles disponibles puis s'arrete.",
     )
     execution.add_argument(
         "--scenario",
@@ -110,15 +164,15 @@ def construire_parseur() -> argparse.ArgumentParser:
         "--dossier-scenarios",
         type=Path,
         default=None,
-        help="Dossier des fichiers JSON de scenarios.",
+        help="Surcharge le dossier des fichiers JSON de scenarios.",
     )
-    execution.add_argument("--api-url", default=config.DEFAULT_API_URL)
-    execution.add_argument("--ui-url", default=config.DEFAULT_UI_URL)
+    execution.add_argument("--api-url", default=None)
+    execution.add_argument("--ui-url", default=None)
     execution.add_argument(
         "--dossier-cible",
         type=Path,
-        default=config.SENTIMENT_APP_DIR,
-        help="Dossier de l'application cible, pour les fichiers CSV.",
+        default=None,
+        help="Surcharge le dossier de l'application cible.",
     )
     execution.add_argument(
         "--sortie",

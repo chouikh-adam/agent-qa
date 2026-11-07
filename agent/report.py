@@ -9,18 +9,52 @@ from typing import Any
 
 from agent import config
 from agent.runner import ResultatScenario
+from agent.targets import Cible
 
 
 def maintenant_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def ecrire_rapport(resultats: list[ResultatScenario], chemin: Path) -> dict[str, Any]:
+def _cible_vers_dict(cible: Cible | None) -> dict[str, Any] | None:
+    if cible is None:
+        return None
+    return {
+        "nom": cible.nom,
+        "base_url": cible.base_url,
+        "api_url": cible.api_url,
+        "ui_url": cible.ui_url,
+        "scenarios_dir": str(cible.scenarios_dir),
+    }
+
+
+def resume_resultats(resultats: list[ResultatScenario]) -> dict[str, int]:
+    conformes = sum(1 for resultat in resultats if resultat.conforme)
+    return {
+        "total": len(resultats),
+        "conformes": conformes,
+        "anomalies": len(resultats) - conformes,
+        "avertissements": sum(
+            1 for resultat in resultats if resultat.avertissements
+        ),
+    }
+
+
+def ecrire_rapport(
+    resultats: list[ResultatScenario],
+    chemin: Path,
+    cible: Cible | None = None,
+    metadonnees: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Ecrit un rapport JSON et renvoie son contenu."""
     rapport: dict[str, Any] = {
         "genere_le": maintenant_iso(),
+        "cible": _cible_vers_dict(cible),
+        "resume": resume_resultats(resultats),
         "resultats": [resultat.vers_dict() for resultat in resultats],
     }
+    if metadonnees:
+        rapport["metadonnees"] = metadonnees
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(
         json.dumps(rapport, ensure_ascii=False, indent=2) + "\n",

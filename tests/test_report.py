@@ -5,6 +5,7 @@ from pathlib import Path
 
 from agent import checks, report
 from agent.runner import ResultatScenario
+from agent.targets import charger_cible
 
 
 def _resultat(identifiant: str, duree_ms: int, anomalies: list[checks.Anomalie]) -> ResultatScenario:
@@ -51,9 +52,17 @@ def test_metriques_detection_et_faux_positifs() -> None:
 def test_ecriture_et_lecture_rapport(tmp_path: Path) -> None:
     resultats = [_resultat("S1", 123, [])]
     chemin = tmp_path / "rapport.json"
-    rapport = report.ecrire_rapport(resultats, chemin)
+    cible = charger_cible("sentiment-app")
+    rapport = report.ecrire_rapport(resultats, chemin, cible=cible)
     assert chemin.is_file()
     assert rapport["resultats"][0]["id"] == "S1"
+    assert rapport["cible"]["nom"] == "sentiment-app"
+    assert rapport["resume"] == {
+        "total": 1,
+        "conformes": 1,
+        "anomalies": 0,
+        "avertissements": 0,
+    }
     assert report.charger_rapport(chemin)["resultats"][0]["duree_ms"] == 123
 
 

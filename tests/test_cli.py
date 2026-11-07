@@ -93,6 +93,14 @@ def test_run_refuse_un_scenario_inconnu(
     assert "Scenarios inconnus : S9" in capsys.readouterr().err
 
 
+def test_liste_cibles(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["run", "--liste-cibles"]) == 0
+    sortie = capsys.readouterr().out
+    assert "sentiment-app" in sortie
+    assert "sauce-demo" in sortie
+    assert "the-internet" in sortie
+
+
 def test_serve_appelle_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:
     appels: dict[str, Any] = {}
 

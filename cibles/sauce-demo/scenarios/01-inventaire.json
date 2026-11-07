@@ -1,0 +1,14 @@
+{
+  "id": "SD1",
+  "nom": "Chargement de l'inventaire Sauce Demo",
+  "type": "ui",
+  "etapes": [
+    {"action": "attendre_selecteur", "selecteur": "@inventaire", "timeout_ms": 15000}
+  ],
+  "attendus": [
+    {"type": "selecteur_visible", "selecteur": "@inventaire"},
+    {"type": "nombre_elements", "selecteur": "@inventaire", "egal": 6},
+    {"type": "url_contient", "texte": "/inventory.html"}
+  ],
+  "max_duration_ms": 15000
+}

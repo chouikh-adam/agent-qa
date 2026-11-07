@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-qa.local/schemas/cible.schema.json",
+  "title": "Cible agent-qa",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nom", "base_url", "scenarios_dir"],
+  "properties": {
+    "nom": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "description": {"type": "string"},
+    "base_url": {"type": "string", "minLength": 1},
+    "api_url": {"type": ["string", "null"]},
+    "ui_url": {"type": ["string", "null"]},
+    "ignore_https_errors": {"type": "boolean"},
+    "dossier_cible": {"type": ["string", "null"]},
+    "scenarios_dir": {"type": "string", "minLength": 1},
+    "version_url": {"type": ["string", "null"]},
+    "version_champ": {"type": ["string", "null"]},
+    "seuils": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "api_ms": {"type": "integer", "minimum": 1},
+        "ui_ms": {"type": "integer", "minimum": 1},
+        "navigation_ms": {"type": "integer", "minimum": 1},
+        "action_ms": {"type": "integer", "minimum": 1},
+        "lot_ms": {"type": "integer", "minimum": 1}
+      }
+    },
+    "authentification": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "identifiant", "mot_de_passe", "valider"],
+          "properties": {
+            "url": {"type": "string", "minLength": 1},
+            "identifiant": {"$ref": "#/$defs/champ_auth"},
+            "mot_de_passe": {"$ref": "#/$defs/champ_auth"},
+            "valider": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["selecteurs"],
+              "properties": {
+                "selecteurs": {"$ref": "#/$defs/selecteurs"}
+              }
+            },
+            "succes": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "url_contient": {"type": "string"},
+                "texte": {"type": "string"},
+                "selecteurs": {"$ref": "#/$defs/selecteurs"}
+              }
+            },
+            "stockage_session": {"type": ["string", "null"]}
+          }
+        }
+      ]
+    },
+    "selecteurs": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/selecteurs"}
+    },
+    "vocabulaire_erreur": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "selecteurs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "champ_auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variable", "selecteurs"],
+      "properties": {
+        "variable": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+        "selecteurs": {"$ref": "#/$defs/selecteurs"}
+      }
+    }
+  }
+}
