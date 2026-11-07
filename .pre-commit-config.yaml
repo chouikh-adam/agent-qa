@@ -11,7 +11,7 @@ repos:
         types: [python]
       - id: mypy
         name: mypy (contrat type de l'agent)
-        entry: mypy agent
+        entry: mypy agent api ui
         language: system
         types: [python]
         pass_filenames: false

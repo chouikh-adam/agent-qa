@@ -67,6 +67,7 @@ agent-qa/
    ├─ tp2-evaluation.md
    ├─ tp3-api.md
    ├─ tp4-qualite.md
+   ├─ tp5-interface.md
    ├─ journal.md
    └─ captures/            # captures versionnées
 ```
@@ -152,6 +153,35 @@ référence. La référence est le maximum de cinq mesures sur l'application sai
 brutes sont dans `reports/tp4_absolu_run_*.json`, `reports/tp4_relatif_run_*.json` et
 `reports/tp4_evaluation.json`. L'analyse complète est dans
 [`docs/tp4-qualite.md`](docs/tp4-qualite.md).
+
+## TP5 : interface Streamlit
+
+L'interface `ui/app.py` pilote l'API du TP3 : contrôle de santé, sélection des scénarios
+`S1` à `S6`, lancement, rafraîchissement et lecture du rapport. Le client `ui/client.py`
+utilise la bibliothèque standard et transforme les erreurs HTTP, réseau et JSON en messages
+lisibles.
+
+```powershell
+.venv\Scripts\python -m uvicorn api.main:app --host 127.0.0.1 --port 8100
+.venv\Scripts\python -m streamlit run ui/app.py --server.address 127.0.0.1 --server.port 8502
+```
+
+| Contrôle | Résultat |
+|---|---|
+| Tests `ui/` | `11 passed in 1.12s` |
+| Suite complète | `119 passed, 2 skipped, 1 warning in 56.44s` |
+| Couverture `agent/` + `api/` | `92 %` (`1053` instructions, `87` manquées) |
+| `ruff check .` | `All checks passed!` |
+| `mypy agent api ui` | `Success: no issues found in 17 source files` |
+| Run réel depuis l'interface | `3/6` conformes, `3/6` anomalies de lenteur |
+| Capture accueil | `docs/captures/tp5-accueil.png` (63 828 octets) |
+| Capture run en cours | `docs/captures/tp5-run-en-cours.png` (72 669 octets) |
+| Capture rapport | `docs/captures/tp5-rapport.png` (80 055 octets) |
+| Capture API injoignable | `docs/captures/tp5-api-injoignable.png` (48 645 octets) |
+
+Les quatre captures sont produites par Chromium headless sur les services locaux réels. Le
+run observé contient trois lenteurs UI au-delà du seuil absolu de `6 000 ms`, cohérentes avec
+les mesures du TP4. Le détail est dans [`docs/tp5-interface.md`](docs/tp5-interface.md).
 
 ## Données et limites
 

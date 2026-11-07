@@ -1,10 +1,10 @@
-# Journal de bord (travail individuel) — TP1 à TP4
+# Journal de bord (travail individuel) — TP1 à TP5
 
 **Module** : Développement et déploiement d'applications intelligentes.
 **Auteur** : Adam Chouikh.
 **Dépôt** : `C:\Users\user\Desktop\PRojet_dev\agent-qa`.
 **Application cible** : `sentiment-app`, utilisée en lecture seule.
-**Statut** : TP1 à TP4, brouillon à relire par Adam.
+**Statut** : TP1 à TP5, brouillon à relire par Adam.
 
 > **Brouillon à relire par Adam.**
 
@@ -682,6 +682,139 @@ mypy (contrat type de l'agent)...........................................Passed
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+## TP5 : interface Streamlit
+
+### T21 - Tests du client et des fonctions de l'interface
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_client.py tests\test_interface.py -q
+```
+
+**Attendu** : les appels HTTP, les erreurs réseau/JSON et les fonctions pures de l'interface
+sont couverts sans lancer Streamlit.
+
+**Obtenu** :
+
+```text
+11 passed in 1.12s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests injectent un faux `urlopen` et vérifient l'URL,
+> la méthode, la charge JSON et les messages d'erreur. Aucun service externe n'est contacté.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T22 - Capture réelle des quatre écrans
+
+```powershell
+.venv\Scripts\python.exe "$env:TEMP\opencode\tp5_capture.py"
+Get-ChildItem docs\captures\tp5-*.png | Select-Object Name, Length
+```
+
+**Attendu** : Chromium ouvre les pages réelles, attend les textes attendus, puis produit
+quatre captures non vides.
+
+**Obtenu** :
+
+```text
+capture=docs/captures/tp5-accueil.png
+capture=docs/captures/tp5-run-en-cours.png
+capture=docs/captures/tp5-rapport.png
+capture=docs/captures/tp5-api-injoignable.png
+
+Name                    Length
+----                    ------
+tp5-accueil.png          63828
+tp5-api-injoignable.png  48645
+tp5-rapport.png          80055
+tp5-run-en-cours.png     72669
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le script démarre la cible sur `8000`/`8501`, l'API de
+> l'agent sur `8100`, l'interface sur `8502` et une seconde interface sur `8503` avec
+> `AGENT_QA_API_URL=http://127.0.0.1:9`. Chaque capture attend un texte réel avant l'arrêt
+> des processus. Les journaux sont dans `reports/logs/tp5-*.log`.
+
+![TP5 : accueil](captures/tp5-accueil.png)
+
+![TP5 : run en cours](captures/tp5-run-en-cours.png)
+
+![TP5 : rapport terminé](captures/tp5-rapport.png)
+
+![TP5 : API injoignable](captures/tp5-api-injoignable.png)
+
+### T23 - Rapport réel produit par l'interface
+
+```powershell
+.venv\Scripts\python -c "import json, pathlib; r=json.loads(pathlib.Path('reports/runs/run-0001.json').read_text(encoding='utf-8')); res=r['resultats']; print('scenarios=', len(res)); print('conformes=', sum(1 for x in res if x['conforme'])); print('anomalies=', sum(1 for x in res if not x['conforme'])); print('durees=', [x['duree_ms'] for x in res])"
+```
+
+**Attendu** : le run lancé depuis l'interface contient six scénarios et les verdicts bruts de
+l'agent, sans correction manuelle.
+
+**Obtenu** :
+
+```text
+scenarios= 6
+conformes= 3
+anomalies= 3
+durees= [176, 13789, 10550, 8515, 5371, 5214]
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les trois anomalies sont des lenteurs UI au-delà du seuil
+> absolu de `6000 ms`, conformément aux mesures du TP4. Les scénarios `S1`, `S5` et `S6`
+> sont conformes. Le rapport complet est dans `reports/runs/run-0001.json`.
+
+Capture : voir `tp5-rapport.png` dans T22.
+
+### T24 - Suite complète, qualité et pre-commit
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing -q
+.venv\Scripts\ruff check .
+.venv\Scripts\mypy agent api ui
+$env:PATH = "$PWD\.venv\Scripts;$env:PATH"
+.venv\Scripts\pre-commit run --all-files
+```
+
+**Attendu** : la suite complète passe, la couverture reste à `92 %` ou plus, et les hooks
+`ruff` et `mypy` passent avec les nouveaux modules `ui/`.
+
+**Obtenu** :
+
+```text
+TOTAL                   1053     87    92%
+119 passed, 2 skipped, 1 warning in 56.44s
+
+All checks passed!
+Success: no issues found in 17 source files
+
+ruff (erreurs probables, imports)........................................Passed
+mypy (contrat type de l'agent)...........................................Passed
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les deux tests réseau restent ignorés sans
+> `TP2_RESEAU=1`. La couverture ne porte que sur `agent/` et `api/`. L'avertissement
+> Starlette sur `httpx` est informatif et n'empêche pas les tests de passer.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
@@ -691,6 +824,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 | `.venv\Scripts\python scripts\evaluer_agent.py` | D10 non détecté sur un run intermédiaire | La connexion rendait la main avant le chargement de la liste `visual_user`. | `_login()` attend le premier `[data-test="inventory-item"]` visible ; cinq essais V1 détectent D10 à D13. |
 | `.venv\Scripts\python scripts\evaluer_agent.py` | Durée complète de 123 à 140 secondes | D17 attend environ 32 secondes et 500 appels Allociné sont exécutés à chaque run. | Le seuil de 120 secondes reste appliqué aux cinq contrôles sains ; la durée complète est reportée séparément. |
 | `.venv\Scripts\python scripts\evaluer_agent.py` | Contrôle UI Allociné à 22 780 ms au run 1 | Le premier rendu Streamlit et l'analyse de l'avis sont plus lents que 20 secondes. | Aucun seuil automatisé modifié ; le dépassement du seuil indicatif de 20 secondes par contrôle est documenté dans les limites. |
+| `.venv\Scripts\python -m streamlit run ui/app.py` | `use_container_width` est déprécié | Streamlit 1.67.0 demande le nouveau paramètre de largeur. | Remplacement par `width="stretch"` dans `ui/app.py`, puis recapture des quatre écrans. |
 
 ## Bilan du TP1
 

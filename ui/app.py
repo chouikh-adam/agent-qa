@@ -1,0 +1,180 @@
+"""Interface Streamlit de l'agent QA."""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import streamlit as st
+
+RACINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RACINE))
+
+from ui import client  # noqa: E402
+
+API_URL_DEFAUT = os.environ.get("AGENT_QA_API_URL", "http://127.0.0.1:8100")
+SCENARIOS = {
+    "S1": "Sante de l'API",
+    "S2": "Avis positif via l'interface",
+    "S3": "Avis negatif via l'interface",
+    "S4": "Abstention via l'interface",
+    "S5": "Texte refuse via l'interface",
+    "S6": "Lot CSV via l'interface",
+}
+STATUTS = {
+    "en_attente": "En attente",
+    "en_cours": "En cours",
+    "termine": "Termine",
+    "echoue": "Echoue",
+}
+
+
+def statut_lisible(statut: str) -> str:
+    return STATUTS.get(statut, statut)
+
+
+def lignes_resultats(rapport: dict[str, Any]) -> list[dict[str, Any]]:
+    lignes: list[dict[str, Any]] = []
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        lignes.append(
+            {
+                "Scenario": resultat.get("id", ""),
+                "Nom": resultat.get("nom", ""),
+                "Type": resultat.get("type", ""),
+                "Verdict": "conforme" if resultat.get("conforme") else "anomalie",
+                "Duree (ms)": resultat.get("duree_ms", 0),
+                "Anomalies": len(resultat.get("anomalies", [])),
+            }
+        )
+    return lignes
+
+
+def resume_rapport(rapport: dict[str, Any]) -> dict[str, int]:
+    resultats = [item for item in rapport.get("resultats", []) if isinstance(item, dict)]
+    conformes = sum(1 for item in resultats if item.get("conforme"))
+    return {
+        "total": len(resultats),
+        "conformes": conformes,
+        "anomalies": len(resultats) - conformes,
+    }
+
+
+def message_api_injoignable(api_url: str, erreur: Exception) -> str:
+    return (
+        f"L'API de l'agent n'est pas joignable sur {api_url}. "
+        f"Demarrez-la avec : python -m uvicorn api.main:app --port 8100. "
+        f"Detail : {erreur}"
+    )
+
+
+def _afficher_sante(etat: dict[str, Any], api_url: str) -> None:
+    cibles = etat.get("cibles", [])
+    st.success(f"API connectee sur {api_url} - version {etat.get('version', '?')}")
+    st.caption(f"Cibles autorisees : {', '.join(cibles) if cibles else 'aucune'}")
+    st.caption(f"Horodatage : {etat.get('horodatage', '?')}")
+
+
+def _afficher_run(api_url: str, identifiant: str) -> None:
+    try:
+        etat = client.lire_run(api_url, identifiant)
+    except client.ErreurClient as erreur:
+        st.error(str(erreur))
+        return
+
+    statut = str(etat.get("statut", ""))
+    st.subheader(f"Run {identifiant}")
+    colonnes = st.columns(4)
+    colonnes[0].metric("Statut", statut_lisible(statut))
+    colonnes[1].metric("Cible", str(etat.get("cible", "?")))
+    colonnes[2].metric("Scenarios", len(etat.get("scenarios", [])))
+    colonnes[3].metric("Cree le", str(etat.get("cree_le", "?")))
+
+    if statut in {"en_attente", "en_cours"}:
+        st.info("Execution en cours. Cliquez sur Rafraichir l'etat pour mettre a jour.")
+        if st.button("Rafraichir l'etat"):
+            return
+    elif statut == "echoue":
+        st.error(f"Le run a echoue : {etat.get('erreur')}")
+    elif statut == "termine":
+        rapport = etat.get("rapport") or {}
+        resume = resume_rapport(rapport)
+        st.success("Run termine.")
+        colonnes_resume = st.columns(3)
+        colonnes_resume[0].metric("Scenarios", resume["total"])
+        colonnes_resume[1].metric("Conformes", resume["conformes"])
+        colonnes_resume[2].metric("Anomalies", resume["anomalies"])
+        lignes = lignes_resultats(rapport)
+        if lignes:
+            st.dataframe(lignes, width="stretch", hide_index=True)
+        for resultat in rapport.get("resultats", []):
+            anomalies = resultat.get("anomalies", []) if isinstance(resultat, dict) else []
+            if not anomalies:
+                continue
+            with st.expander(f"Anomalies {resultat.get('id', '?')}"):
+                for anomalie in anomalies:
+                    st.write(f"- {anomalie.get('type', '?')} : {anomalie.get('message', '')}")
+
+    if st.button("Nouveau run"):
+        st.session_state.pop("run_id", None)
+
+
+def main() -> None:
+    st.set_page_config(page_title="Agent QA logiciel", layout="wide")
+    st.title("Agent QA logiciel")
+    st.caption("Lancement et suivi des scenarios de l'agent QA sur sentiment-app.")
+
+    with st.sidebar:
+        st.header("Connexion")
+        api_url = st.text_input("URL de l'API", value=API_URL_DEFAUT)
+        st.caption("Verifiez que l'API FastAPI est demarree avant de lancer un run.")
+
+    try:
+        etat_api = client.sante(api_url)
+    except client.ErreurClient as erreur:
+        st.error("API injoignable")
+        st.code(message_api_injoignable(api_url, erreur))
+        st.info(
+            "Commande de demarrage : .venv\\Scripts\\python -m uvicorn "
+            "api.main:app --host 127.0.0.1 --port 8100"
+        )
+        return
+
+    _afficher_sante(etat_api, api_url)
+    cibles = etat_api.get("cibles", [])
+    if not cibles:
+        st.warning("Aucune cible autorisee par l'API.")
+        return
+
+    cible = st.selectbox("Cible", cibles)
+    choix = st.multiselect(
+        "Scenarios",
+        list(SCENARIOS),
+        default=list(SCENARIOS),
+        format_func=lambda identifiant: f"{identifiant} - {SCENARIOS[identifiant]}",
+    )
+
+    if st.button("Lancer l'agent", type="primary"):
+        if not choix:
+            st.warning("Selectionnez au moins un scenario.")
+        else:
+            try:
+                etat = client.lancer_run(api_url, cible, choix)
+            except client.ErreurClient as erreur:
+                st.error(str(erreur))
+            else:
+                st.session_state["run_id"] = etat.get("id")
+                st.success(f"Run cree : {etat.get('id')}")
+
+    identifiant = st.session_state.get("run_id")
+    if identifiant:
+        st.divider()
+        _afficher_run(api_url, str(identifiant))
+    else:
+        st.info("Aucun run lance dans cette session.")
+
+
+if __name__ == "__main__":
+    main()
