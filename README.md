@@ -68,6 +68,7 @@ agent-qa/
    ├─ tp3-api.md
    ├─ tp4-qualite.md
    ├─ tp5-interface.md
+   ├─ tp6-livraison.md
    ├─ journal.md
    └─ captures/            # captures versionnées
 ```
@@ -76,10 +77,9 @@ agent-qa/
 
 | Contrôle | Résultat |
 |---|---|
-| `python -m pytest -q` | `65 passed, 2 skipped in 37.44s` |
-| `python -m pytest -q -m reseau` avec `TP2_RESEAU=1` | `2 passed, 65 deselected in 1.97s` |
+| `python -m pytest -q` | `123 passed, 2 skipped, 1 warning in 70.18s` |
 | `ruff check .` | `All checks passed!` |
-| `mypy agent` | `Success: no issues found in 9 source files` |
+| `mypy agent api ui` | `Success: no issues found in 18 source files` |
 | Détection des défauts | `17/17` sur les 3 runs finaux, soit `100 %` |
 | Faux positifs sur les contrôles | `0/5` sur les 3 runs finaux, soit `0 %` |
 | Durée des 5 contrôles | runs 1-3 : `50 395 / 38 355 / 42 169 ms` |
@@ -182,6 +182,35 @@ lisibles.
 Les quatre captures sont produites par Chromium headless sur les services locaux réels. Le
 run observé contient trois lenteurs UI au-delà du seuil absolu de `6 000 ms`, cohérentes avec
 les mesures du TP4. Le détail est dans [`docs/tp5-interface.md`](docs/tp5-interface.md).
+
+## TP6 : packaging et livrable
+
+Le paquet `agent-qa` version `0.6.0` expose la commande `agent-qa` avec les sous-commandes
+`version`, `run` et `serve`. Les six scénarios sont installés comme fichiers de données.
+
+```powershell
+.venv\Scripts\python -m build
+py -3.12 -m venv "$env:TEMP\test-install"
+& "$env:TEMP\test-install\Scripts\python.exe" -m pip install dist\agent_qa-0.6.0-py3-none-any.whl
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" version
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" run --scenario S1
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" serve --port 8101
+```
+
+| Contrôle | Résultat |
+|---|---|
+| Roue | `agent_qa-0.6.0-py3-none-any.whl` (36 084 octets) |
+| Archive source | `agent_qa-0.6.0.tar.gz` (50 243 octets) |
+| Installation neuve | `agent-qa 0.6.0`, scénarios installés (`6` JSON) |
+| `agent-qa run --scenario S1` | `S1 conforme 77 ms`, `1/1` conforme |
+| `agent-qa serve` | `GET /health` renvoie la version `0.6.0` |
+| Suite complète | `123 passed, 2 skipped, 1 warning in 70.18s` |
+| Couverture `agent/` + `api/` | `92 %` (`1138` instructions, `93` manquées) |
+| `mypy agent api ui` | `Success: no issues found in 18 source files` |
+
+Le livrable est dans `C:\Users\user\Desktop\livrable-agent-qa\` et l'archive
+`C:\Users\user\Desktop\livrable-agent-qa.zip`. Le détail est dans
+[`docs/tp6-livraison.md`](docs/tp6-livraison.md).
 
 ## Données et limites
 

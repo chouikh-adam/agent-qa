@@ -1,10 +1,10 @@
-# Journal de bord (travail individuel) — TP1 à TP5
+# Journal de bord (travail individuel) — TP1 à TP6
 
 **Module** : Développement et déploiement d'applications intelligentes.
 **Auteur** : Adam Chouikh.
 **Dépôt** : `C:\Users\user\Desktop\PRojet_dev\agent-qa`.
 **Application cible** : `sentiment-app`, utilisée en lecture seule.
-**Statut** : TP1 à TP5, brouillon à relire par Adam.
+**Statut** : TP1 à TP6, brouillon à relire par Adam.
 
 > **Brouillon à relire par Adam.**
 
@@ -815,6 +815,232 @@ mypy (contrat type de l'agent)...........................................Passed
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+## TP6 : packaging et livraison
+
+### T25 - Version de la commande `agent-qa`
+
+```powershell
+.venv\Scripts\python -m agent.cli version
+.venv\Scripts\python -m agent.cli --version
+```
+
+**Attendu** : la commande affiche la version `0.6.0`.
+
+**Obtenu** :
+
+```text
+agent-qa 0.6.0
+agent-qa 0.6.0
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La version de `agent/__init__.py` et celle de
+> `pyproject.toml` sont alignées sur `0.6.0`, qui sera aussi le tag Git.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T26 - Tests de la CLI
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_cli.py -q
+```
+
+**Attendu** : la version, l'écriture du rapport, le refus d'un scénario inconnu et le
+démarrage du serveur sont couverts.
+
+**Obtenu** :
+
+```text
+4 passed in 2.42s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le test d'exécution remplace le runner par un faux
+> déterministe et vérifie le JSON produit. Le test `serve` remplace `uvicorn.run`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T27 - Construction de la roue et de l'archive source
+
+```powershell
+.venv\Scripts\python -m build
+Get-ChildItem dist | Select-Object Name, Length
+```
+
+**Attendu** : une roue et une archive source pour la version `0.6.0`.
+
+**Obtenu** :
+
+```text
+Successfully built agent_qa-0.6.0.tar.gz and agent_qa-0.6.0-py3-none-any.whl
+
+agent_qa-0.6.0-py3-none-any.whl  36084
+agent_qa-0.6.0.tar.gz            50243
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La roue contient `agent/`, `api/`, `ui/` et les six
+> scénarios installés dans `scenarios/`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T28 - Installation de la roue dans un environnement neuf
+
+```powershell
+py -3.12 -m venv "$env:TEMP\test-install"
+& "$env:TEMP\test-install\Scripts\python.exe" -m pip install dist\agent_qa-0.6.0-py3-none-any.whl
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" version
+```
+
+**Attendu** : la roue s'installe avec ses dépendances et la commande `agent-qa` fonctionne.
+
+**Obtenu** :
+
+```text
+agent-qa 0.6.0
+
+version= 0.6.0
+scenarios= C:\Users\user\AppData\Local\Temp\test-install\scenarios
+exists= True
+nb_json= 6
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** L'environnement est créé hors du dépôt. Les scénarios
+> sont retrouvés depuis `sys.prefix` après installation.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T29 - Exécution réelle de S1 depuis la roue
+
+```powershell
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" run --scenario S1 --sortie "$env:TEMP\test-install\rapport-s1.json"
+```
+
+**Attendu** : le paquet installé lance un scénario réel contre l'API de `sentiment-app` et
+écrit un rapport JSON.
+
+**Obtenu** :
+
+```text
+S1 conforme 77 ms (0 anomalie(s))
+Resultat : 1/1 conformes
+Rapport : C:\Users\user\AppData\Local\Temp\test-install\rapport-s1.json
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le rapport contient `status=OK` et
+> `model=tfidf-logreg`. Seul `S1` a été rejoué depuis la roue ; les six scénarios sont
+> couverts par la suite du dépôt et les captures TP5.
+
+Capture : non applicable pour cette exécution en ligne de commande.
+
+### T30 - Serveur démarré depuis la roue
+
+```powershell
+& "$env:TEMP\test-install\Scripts\agent-qa.exe" serve --host 127.0.0.1 --port 8101
+```
+
+**Attendu** : `GET /health` répond avec la version `0.6.0`.
+
+**Obtenu** :
+
+```text
+{"status":"ok","version":"0.6.0","cibles":["sentiment-app"],"horodatage":"2026-11-07T16:34:17+00:00"}
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le serveur est lancé depuis l'environnement temporaire,
+> puis arrêté après la vérification. Aucun processus n'est laissé en arrière-plan.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T31 - Dossier livrable, droits et archive ZIP
+
+```powershell
+robocopy . C:\Users\user\Desktop\livrable-agent-qa /E /XD .git .venv reports build dist .pytest_cache .mypy_cache .ruff_cache .hypothesis __pycache__ agent_qa.egg-info data\cache /XF .coverage .env
+Copy-Item dist\agent_qa-0.6.0-py3-none-any.whl C:\Users\user\Desktop\livrable-agent-qa
+Copy-Item dist\agent_qa-0.6.0.tar.gz C:\Users\user\Desktop\livrable-agent-qa
+icacls C:\Users\user\Desktop\livrable-agent-qa /grant "$($env:USERNAME):(OI)(CI)F" /T
+Compress-Archive -Path C:\Users\user\Desktop\livrable-agent-qa -DestinationPath C:\Users\user\Desktop\livrable-agent-qa.zip -Force
+```
+
+**Attendu** : un dossier complet sans environnement virtuel, secrets, caches ni rapports
+générés, des droits complets pour l'utilisateur, puis une archive ZIP.
+
+**Obtenu** :
+
+```text
+Dossier : C:\Users\user\Desktop\livrable-agent-qa
+Droits  : utilisateur courant, (OI)(CI)F, appliqués récursivement
+Archive : C:\Users\user\Desktop\livrable-agent-qa.zip
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le dossier contient le code source, les tests, les
+> scénarios, les données versionnées, la documentation, les captures, la roue et l'archive
+> source. `data/cache/` et `reports/` sont exclus.
+
+Capture : non applicable pour cette livraison de fichiers.
+
+### T32 - Contrôle final et tag `v0.6.0`
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing -q
+.venv\Scripts\ruff check .
+.venv\Scripts\mypy agent api ui
+.venv\Scripts\pre-commit run --all-files
+git tag v0.6.0
+git tag -l
+git status --short
+```
+
+**Attendu** : tous les contrôles passent, le tag `v0.6.0` existe et le dépôt est propre.
+
+**Obtenu** :
+
+```text
+123 passed, 2 skipped, 1 warning in 70.18s
+TOTAL                   1138     93    92%
+
+All checks passed!
+Success: no issues found in 18 source files
+ruff (erreurs probables, imports)........................................Passed
+mypy (contrat type de l'agent)...........................................Passed
+
+v0.6.0
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le tag pointe sur le commit TP6. La sortie de
+> `git status --short` est vide après le commit, hors fichiers générés ignorés.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
@@ -825,6 +1051,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 | `.venv\Scripts\python scripts\evaluer_agent.py` | Durée complète de 123 à 140 secondes | D17 attend environ 32 secondes et 500 appels Allociné sont exécutés à chaque run. | Le seuil de 120 secondes reste appliqué aux cinq contrôles sains ; la durée complète est reportée séparément. |
 | `.venv\Scripts\python scripts\evaluer_agent.py` | Contrôle UI Allociné à 22 780 ms au run 1 | Le premier rendu Streamlit et l'analyse de l'avis sont plus lents que 20 secondes. | Aucun seuil automatisé modifié ; le dépassement du seuil indicatif de 20 secondes par contrôle est documenté dans les limites. |
 | `.venv\Scripts\python -m streamlit run ui/app.py` | `use_container_width` est déprécié | Streamlit 1.67.0 demande le nouveau paramètre de largeur. | Remplacement par `width="stretch"` dans `ui/app.py`, puis recapture des quatre écrans. |
+| `icacls ... /grant "$env:USERNAME:(OI)(CI)F"` | `Paramètre non valide «(OI)(CI)F»` | PowerShell interprète mal la variable suivie de deux-points. | Utilisation de `"$($env:USERNAME):(OI)(CI)F"` ; les droits sont appliqués à tous les fichiers. |
 
 ## Bilan du TP1
 

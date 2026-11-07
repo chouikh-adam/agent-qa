@@ -2,11 +2,27 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCENARIOS_DIR = ROOT / "scenarios"
-REPORTS_DIR = ROOT / "reports"
+
+
+def _dossier_scenarios() -> Path:
+    surcharge = os.environ.get("AGENT_QA_SCENARIOS_DIR")
+    if surcharge:
+        return Path(surcharge)
+    candidats = [ROOT / "scenarios", Path.cwd() / "scenarios", Path(sys.prefix) / "scenarios"]
+    for candidat in candidats:
+        if candidat.is_dir():
+            return candidat
+    return ROOT / "scenarios"
+
+
+SCENARIOS_DIR = _dossier_scenarios()
+REPORTS_DIR = Path(
+    os.environ.get("AGENT_QA_REPORTS_DIR", str(Path.cwd() / "reports"))
+)
 DOCS_CAPTURES_DIR = ROOT / "docs" / "captures"
 
 DEFAULT_SENTIMENT_APP = (
