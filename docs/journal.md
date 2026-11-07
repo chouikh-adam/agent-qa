@@ -977,6 +977,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 ```powershell
 robocopy . C:\Users\user\Desktop\livrable-agent-qa /E /XD .git .venv reports build dist .pytest_cache .mypy_cache .ruff_cache .hypothesis __pycache__ agent_qa.egg-info data\cache /XF .coverage .env
+$cache = 'C:\Users\user\Desktop\livrable-agent-qa\data\cache'; if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force }; Test-Path -LiteralPath $cache
 Copy-Item dist\agent_qa-0.6.0-py3-none-any.whl C:\Users\user\Desktop\livrable-agent-qa
 Copy-Item dist\agent_qa-0.6.0.tar.gz C:\Users\user\Desktop\livrable-agent-qa
 icacls C:\Users\user\Desktop\livrable-agent-qa /grant "$($env:USERNAME):(OI)(CI)F" /T
@@ -989,6 +990,9 @@ générés, des droits complets pour l'utilisateur, puis une archive ZIP.
 **Obtenu** :
 
 ```text
+Robocopy : data\cache copié malgré /XD data\cache
+Suppression : Remove-Item exécuté manuellement après la copie
+Test-Path data\cache : False
 Dossier : C:\Users\user\Desktop\livrable-agent-qa
 Droits  : utilisateur courant, (OI)(CI)F, appliqués récursivement
 Archive : C:\Users\user\Desktop\livrable-agent-qa.zip
@@ -998,9 +1002,11 @@ Archive : C:\Users\user\Desktop\livrable-agent-qa.zip
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le dossier contient le code source, les tests, les
-> scénarios, les données versionnées, la documentation, les captures, la roue et l'archive
-> source. `data/cache/` et `reports/` sont exclus.
+> **Brouillon à relire par Adam.** Le filtre `/XD data\cache` n'a pas exclu le cache lors de
+> l'exécution : `data/cache/` a été copié, puis supprimé manuellement avec
+> `Remove-Item -Recurse -Force`, et son absence a été vérifiée. Le dossier final contient le
+> code source, les tests, les scénarios, les données versionnées, la documentation, les
+> captures, la roue et l'archive source. `data/cache/` et `reports/` sont exclus.
 
 Capture : non applicable pour cette livraison de fichiers.
 
@@ -1011,7 +1017,7 @@ Capture : non applicable pour cette livraison de fichiers.
 .venv\Scripts\ruff check .
 .venv\Scripts\mypy agent api ui
 .venv\Scripts\pre-commit run --all-files
-git tag v0.6.0
+git tag -a v0.6.0 -m "TP6 : paquet installable"
 git tag -l
 git status --short
 ```
