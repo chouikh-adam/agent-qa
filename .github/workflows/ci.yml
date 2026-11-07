@@ -19,5 +19,5 @@ jobs:
         run: . .venv/bin/activate && ruff check .
       - name: mypy
         run: . .venv/bin/activate && mypy agent api
-      - name: Tests
-        run: . .venv/bin/activate && python -m pytest -q
+      - name: Tests et couverture
+        run: . .venv/bin/activate && python -m pytest --cov=agent --cov=api --cov-fail-under=90 -q

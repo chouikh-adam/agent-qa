@@ -44,7 +44,11 @@ def _poster(api_url: str, texte: str, timeout_s: float = 15.0) -> tuple[int, Any
     )
     try:
         with urllib.request.urlopen(requete, timeout=timeout_s) as reponse:
-            return int(reponse.status), json.loads(reponse.read().decode("utf-8"))
+            corps = reponse.read().decode("utf-8", errors="replace")
+            try:
+                return int(reponse.status), json.loads(corps)
+            except json.JSONDecodeError:
+                return int(reponse.status), corps
     except urllib.error.HTTPError as erreur:
         corps = erreur.read().decode("utf-8", errors="replace")
         return int(erreur.code), corps

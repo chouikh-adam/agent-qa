@@ -23,6 +23,33 @@ NAVIGATION_TIMEOUT_MS = 30000
 ACTION_TIMEOUT_MS = 5000
 LOT_TIMEOUT_MS = 60000
 
+
+def _env_bool(nom: str, defaut: bool) -> bool:
+    valeur = os.environ.get(nom)
+    if valeur is None:
+        return defaut
+    return valeur.strip().lower() in {"1", "true", "oui", "yes", "on"}
+
+
+def _env_int(nom: str, defaut: int) -> int:
+    try:
+        return int(os.environ.get(nom, str(defaut)))
+    except ValueError:
+        return defaut
+
+
+def _env_float(nom: str, defaut: float) -> float:
+    try:
+        return float(os.environ.get(nom, str(defaut)))
+    except ValueError:
+        return defaut
+
+
+RELATIVE_LATENCY_ENABLED = _env_bool("AGENT_QA_RELATIVE_LATENCY", False)
+RELATIVE_LATENCY_FACTOR = _env_float("AGENT_QA_RELATIVE_LATENCY_FACTOR", 3.0)
+REFERENCE_API_LATENCY_MS = _env_int("AGENT_QA_REFERENCE_API_LATENCY_MS", 0)
+REFERENCE_UI_LATENCY_MS = _env_int("AGENT_QA_REFERENCE_UI_LATENCY_MS", 0)
+
 SEUIL_DETECTION = 0.90
 SEUIL_FAUX_POSITIFS = 0.10
 SEUIL_DUREE_TOTALE_MS = 120000

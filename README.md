@@ -65,6 +65,8 @@ agent-qa/
 └─ docs/
    ├─ cadrage.md
    ├─ tp2-evaluation.md
+   ├─ tp3-api.md
+   ├─ tp4-qualite.md
    ├─ journal.md
    └─ captures/            # captures versionnées
 ```
@@ -127,6 +129,30 @@ leur état reste en mémoire.
 Documentation interactive : `http://127.0.0.1:8100/docs`. Le détail des vérifications réelles
 et des erreurs `422`/`404` est dans [`docs/tp3-api.md`](docs/tp3-api.md).
 
+## TP4 : tests, couverture et seuil relatif
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing -q
+.venv\Scripts\python scripts\evaluer_tp4.py
+```
+
+| Contrôle | Résultat |
+|---|---|
+| Suite complète | `108 passed, 2 skipped, 1 warning in 76.23s` |
+| Couverture `agent/` + `api/` | `92 %` (`1053` instructions, `87` manquées) |
+| `ruff check .` | `All checks passed!` |
+| `mypy agent api` | `Success: no issues found in 14 source files` |
+| Seuil absolu, 3 runs | `1/6` conforme par run, `5` faux positifs par run |
+| Seuil relatif, 3 runs | `6/6` conformes par run, `0` faux positif |
+| Durées absolues | `42 934 / 40 363 / 40 605 ms` |
+| Durées relatives | `38 970 / 37 184 / 37 505 ms` |
+
+Le seuil relatif vaut `référence saine × 3,0`, avec repli sur le seuil absolu sans
+référence. La référence est le maximum de cinq mesures sur l'application saine. Les séries
+brutes sont dans `reports/tp4_absolu_run_*.json`, `reports/tp4_relatif_run_*.json` et
+`reports/tp4_evaluation.json`. L'analyse complète est dans
+[`docs/tp4-qualite.md`](docs/tp4-qualite.md).
+
 ## Données et limites
 
 - L'échantillon Allociné est équilibré et déterministe (graine `20261106`) ; il sert
@@ -145,6 +171,9 @@ et des erreurs `422`/`404` est dans [`docs/tp3-api.md`](docs/tp3-api.md).
   défauts et le endpoint volontairement lent, est reportée séparément.
 - Le seuil indicatif de 20 secondes par scénario n'est pas un critère automatisé ; le premier
   run mesure `22 780 ms` pour le contrôle UI Allociné. Ce point est reporté dans les limites.
+- Le seuil UI absolu de `6 000 ms` est trop strict pour le rendu Streamlit observé au TP4 :
+  il produit `5` faux positifs par run sur les scénarios sains. Le seuil relatif réduit ce
+  nombre à `0`, sans modifier l'application ni les scénarios.
 
 ## Usage d'outils d'IA
 

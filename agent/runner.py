@@ -11,7 +11,7 @@ from typing import Any
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
-from agent import checks, config
+from agent import checks, config, latence
 from agent.browser import Navigateur
 from agent.scenarios import valider_scenario
 
@@ -155,6 +155,13 @@ def _executer_api(
     return anomalies, details
 
 
+def _contenu_ou_vide(navigateur: Navigateur) -> str:
+    try:
+        return navigateur.contenu()
+    except Exception:  # noqa: BLE001 - la page peut etre en cours de navigation
+        return ""
+
+
 def _executer_ui(
     scenario: dict[str, Any],
     ui_url: str,
@@ -195,13 +202,13 @@ def _executer_ui(
                     navigateur.televerser(str(etape["selecteur"]), chemin, timeout)
                 details["etapes"] += 1
         except PlaywrightTimeoutError as erreur:
-            contenu = navigateur.contenu()
+            contenu = _contenu_ou_vide(navigateur)
             anomalies.append(
                 checks.classer_echec_page(contenu, _dernier_texte_attendu(scenario))
             )
             details["erreur"] = str(erreur).splitlines()[0] if str(erreur) else "timeout"
         except Exception as erreur:  # noqa: BLE001
-            contenu = navigateur.contenu()
+            contenu = _contenu_ou_vide(navigateur)
             anomalies.append(
                 checks.classer_echec_page(contenu, _dernier_texte_attendu(scenario))
             )
@@ -236,6 +243,8 @@ def executer_scenario(
     ui_url: str | None = None,
     capture_path: Path | None = None,
     dossier_cible: Path | None = None,
+    reference_latence: latence.ReferenceLatence | None = None,
+    actif_relatif: bool | None = None,
 ) -> ResultatScenario:
     """Execute un scenario et renvoie son resultat, sans lever d'exception de test."""
     scenario = valider_scenario(scenario)
@@ -256,10 +265,8 @@ def executer_scenario(
         )
 
     duree_ms = int((time.perf_counter() - debut) * 1000)
-    seuil = (
-        config.API_LATENCY_THRESHOLD_MS
-        if type_scenario == "api"
-        else config.UI_LATENCY_THRESHOLD_MS
+    seuil = latence.seuil_latence(
+        type_scenario, reference_latence, actif=actif_relatif
     )
     max_duree = scenario.get("max_duration_ms")
     if isinstance(max_duree, int):

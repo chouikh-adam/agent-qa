@@ -1,10 +1,10 @@
-# Journal de bord (travail individuel) — TP1 et TP2
+# Journal de bord (travail individuel) — TP1 à TP4
 
 **Module** : Développement et déploiement d'applications intelligentes.
 **Auteur** : Adam Chouikh.
 **Dépôt** : `C:\Users\user\Desktop\PRojet_dev\agent-qa`.
 **Application cible** : `sentiment-app`, utilisée en lecture seule.
-**Statut** : TP1 et TP2, brouillon à relire par Adam.
+**Statut** : TP1 à TP4, brouillon à relire par Adam.
 
 > **Brouillon à relire par Adam.**
 
@@ -570,6 +570,117 @@ Success: no issues found in 12 source files
 > tests de l'API de passer.
 
 Capture : non applicable pour ce controle en ligne de commande.
+
+## TP4 : tests approfondis et seuil relatif
+
+### T17 - Tests de limites et d'intégration
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_limites.py tests\test_integration.py -q
+```
+
+**Attendu** : les cas limites, les propriétés Hypothesis, le seuil relatif et le parcours
+API → runner → rapport sont couverts.
+
+**Obtenu** :
+
+```text
+19 passed, 1 warning in 24.06s
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests injectent une cible locale et un serveur fautif
+> de test. Aucun résultat synthétique n'entre dans les métriques officielles.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T18 - Couverture
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing -q
+```
+
+**Attendu** : une couverture totale supérieure ou égale à 90 %.
+
+**Obtenu** :
+
+```text
+TOTAL                   1053     87    92%
+108 passed, 2 skipped, 1 warning in 76.23s (0:01:16)
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La couverture est de `92 %` sur `agent/` et `api/`.
+> Les fichiers les moins couverts sont `agent/runner.py` (`69 %`) et
+> `agent/calibration.py` (`78 %`). Le détail est dans `docs/tp4-qualite.md`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### T19 - Évaluation 3 runs absolus et 3 runs relatifs
+
+```powershell
+.venv\Scripts\python scripts\evaluer_tp4.py
+```
+
+**Attendu** : trois runs avec le seuil absolu, trois avec le seuil relatif, puis comparaison
+des faux positifs sans modifier les seuils après les mesures.
+
+**Obtenu** :
+
+```text
+Seuil absolu : API 13 ms, UI 9039 ms, facteur 3.0
+Seuil relatif : API 11 ms, UI 9554 ms, facteur 3.0
+
+absolu : conformes [1, 1, 1], non conformes [5, 5, 5], durees [42934, 40363, 40605] ms
+relatif : conformes [6, 6, 6], non conformes [0, 0, 0], durees [38970, 37184, 37505] ms
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le seuil absolu de `6000 ms` produit `5` faux positifs
+> par run sur les scénarios UI sains. Le seuil relatif, calibré sur la même application,
+> produit `0` faux positif sur les trois runs. Les séries brutes sont dans
+> `reports/tp4_absolu_run_*.json` et `reports/tp4_relatif_run_*.json`.
+
+Capture : non applicable pour cette évaluation en ligne de commande.
+
+### T20 - Qualité statique et pre-commit
+
+```powershell
+$env:PATH = "$PWD\.venv\Scripts;$env:PATH"
+.venv\Scripts\ruff check .
+.venv\Scripts\mypy agent api
+.venv\Scripts\pre-commit run --all-files
+```
+
+**Attendu** : aucune remarque de ruff, aucune erreur de typage et les deux hooks passent.
+
+**Obtenu** :
+
+```text
+All checks passed!
+Success: no issues found in 14 source files
+ruff (erreurs probables, imports)........................................Passed
+mypy (contrat type de l'agent)...........................................Passed
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les hooks `pre-commit` utilisent les exécutables de
+> l'environnement virtuel. Il faut donc ajouter `.venv\Scripts` au `PATH` avant de lancer
+> `pre-commit`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
 
 ## Difficultés rencontrées
 
