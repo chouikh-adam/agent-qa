@@ -1,0 +1,15 @@
+{
+  "id": "SD2",
+  "nom": "Tri read-only de l'inventaire Sauce Demo",
+  "type": "ui",
+  "etapes": [
+    {"action": "choisir", "selecteur": "@tri", "valeur": "za", "timeout_ms": 5000},
+    {"action": "attendre_selecteur", "selecteur": "@inventaire", "timeout_ms": 5000}
+  ],
+  "attendus": [
+    {"type": "selecteur_visible", "selecteur": "@tri"},
+    {"type": "nombre_elements", "selecteur": "@inventaire", "egal": 6},
+    {"type": "url_contient", "texte": "/inventory.html"}
+  ],
+  "max_duration_ms": 15000
+}

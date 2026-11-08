@@ -1,0 +1,28 @@
+{
+  "nom": "the-internet",
+  "description": "Site public The Internet, navigue en lecture seule sur des pages de demonstration.",
+  "base_url": "https://the-internet.herokuapp.com/",
+  "api_url": null,
+  "ui_url": "https://the-internet.herokuapp.com/",
+  "ignore_https_errors": false,
+  "dossier_cible": null,
+  "scenarios_dir": "the-internet/scenarios",
+  "seuils": {
+    "api_ms": 2000,
+    "ui_ms": 15000,
+    "navigation_ms": 30000,
+    "action_ms": 5000,
+    "lot_ms": 60000
+  },
+  "selecteurs": {
+    "titre_accueil": ["css=h1", "text=Welcome to the-internet"],
+    "liste_exemples": ["css=ul li", "css=#content li"],
+    "contenu": ["css=#content", "css=body"],
+    "images": ["css=img"]
+  },
+  "vocabulaire_erreur": [
+    "Internal Server Error",
+    "Application Error",
+    "Not Found"
+  ]
+}

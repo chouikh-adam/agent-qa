@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -11,55 +10,70 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 
 from agent import __version__, config, report, runner
 from agent.scenarios import ScenarioInvalide, charger_scenarios
+from agent.targets import Cible, CibleInvalide, charger_toutes_cibles
 from api.schemas import DemandeRun, Erreur, EtatRun, Sante
 
-Executeur = Callable[[dict[str, Any], "CibleAutorisee"], runner.ResultatScenario]
+Executeur = Callable[[dict[str, Any], Cible], runner.ResultatScenario]
 
 
-@dataclass(frozen=True)
-class CibleAutorisee:
-    """Cible explicitement autorisee par la liste blanche de l'API."""
+def _rapport_resume(chemin: Path) -> dict[str, Any] | None:
+    try:
+        rapport = report.charger_rapport(chemin)
+    except (OSError, ValueError):
+        return None
+    cible = rapport.get("cible")
+    nom_cible = cible.get("nom") if isinstance(cible, dict) else None
+    resume = rapport.get("resume")
+    fichiers = rapport.get("fichiers")
+    return {
+        "id": chemin.stem,
+        "cible": nom_cible,
+        "genere_le": rapport.get("genere_le"),
+        "verdict": rapport.get("verdict"),
+        "resume": resume if isinstance(resume, dict) else {},
+        "fichiers": fichiers if isinstance(fichiers, dict) else {},
+    }
 
-    identifiant: str
-    api_url: str
-    ui_url: str
-    scenarios_dir: Path
-    dossier_cible: Path
 
-
-def cible_sentiment_app() -> CibleAutorisee:
-    """Cible locale par defaut, utilisee en lecture seule."""
-    return CibleAutorisee(
-        identifiant="sentiment-app",
-        api_url=config.DEFAULT_API_URL,
-        ui_url=config.DEFAULT_UI_URL,
-        scenarios_dir=config.SCENARIOS_DIR,
-        dossier_cible=config.SENTIMENT_APP_DIR,
-    )
+def cibles_par_defaut() -> dict[str, Cible]:
+    """Toutes les cibles declarees dans cibles/ forment la liste blanche."""
+    return charger_toutes_cibles()
 
 
 def _executeur_defaut(
-    scenario: dict[str, Any], cible: CibleAutorisee
+    scenario: dict[str, Any], cible: Cible
 ) -> runner.ResultatScenario:
-    return runner.executer_scenario(
-        scenario,
-        api_url=cible.api_url,
-        ui_url=cible.ui_url,
-        dossier_cible=cible.dossier_cible,
-    )
+    return runner.executer_scenario(scenario, cible=cible)
 
 
 def _horodatage() -> str:
     return report.maintenant_iso()
 
 
+def _description_cible(cible: Cible) -> dict[str, Any]:
+    try:
+        scenarios = [
+            {"id": scenario["id"], "nom": scenario["nom"], "type": scenario["type"]}
+            for scenario in charger_scenarios(cible.scenarios_dir)
+        ]
+    except ScenarioInvalide:
+        scenarios = []
+    return {
+        "nom": cible.nom,
+        "description": cible.description,
+        "base_url": cible.base_url,
+        "authentification_requise": cible.authentification is not None,
+        "scenarios": scenarios,
+    }
+
+
 def creer_app(
-    cibles: Mapping[str, CibleAutorisee] | None = None,
+    cibles: Mapping[str, Cible] | None = None,
     executeur: Executeur | None = None,
     reports_dir: Path | None = None,
 ) -> FastAPI:
     """Construit l'application avec une liste blanche et un executeur injectables."""
-    liste_cibles = dict(cibles) if cibles is not None else {"sentiment-app": cible_sentiment_app()}
+    liste_cibles = dict(cibles) if cibles is not None else cibles_par_defaut()
     executer = executeur or _executeur_defaut
     dossier_rapports = reports_dir or config.REPORTS_DIR
     runs: dict[str, EtatRun] = {}
@@ -78,14 +92,14 @@ def creer_app(
 
     def _executer(
         identifiant: str,
-        cible: CibleAutorisee,
+        cible: Cible,
         scenarios: list[dict[str, Any]],
     ) -> None:
         _maj(identifiant, statut="en_cours", demarre_le=_horodatage())
         try:
             resultats = [executer(scenario, cible) for scenario in scenarios]
             chemin = dossier_rapports / "runs" / f"{identifiant}.json"
-            rapport = report.ecrire_rapport(resultats, chemin)
+            rapport = report.ecrire_rapport(resultats, chemin, cible=cible)
             _maj(
                 identifiant,
                 statut="termine",
@@ -108,6 +122,59 @@ def creer_app(
             horodatage=_horodatage(),
         )
 
+    @application.get("/cibles")
+    def lister_cibles_api() -> list[dict[str, Any]]:
+        return [
+            _description_cible(liste_cibles[nom]) for nom in sorted(liste_cibles)
+        ]
+
+    @application.get("/rapports")
+    def lister_rapports() -> list[dict[str, Any]]:
+        dossier = dossier_rapports / "runs"
+        if not dossier.is_dir():
+            return []
+        rapports = [
+            resume
+            for chemin in dossier.glob("*.json")
+            if (resume := _rapport_resume(chemin)) is not None
+        ]
+        return sorted(
+            rapports,
+            key=lambda item: str(item.get("genere_le") or ""),
+            reverse=True,
+        )
+
+    @application.get("/rapports/{identifiant}")
+    def lire_rapport(identifiant: str) -> dict[str, Any]:
+        if not identifiant.replace("-", "").replace("_", "").isalnum():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rapport inconnu : {identifiant}",
+            )
+        chemin = dossier_rapports / "runs" / f"{identifiant}.json"
+        if not chemin.is_file():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rapport inconnu : {identifiant}",
+            )
+        try:
+            return report.charger_rapport(chemin)
+        except (OSError, ValueError) as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Rapport illisible : {erreur}",
+            ) from erreur
+
+    @application.get("/metrics")
+    def lire_metriques() -> dict[str, Any]:
+        try:
+            return report.lire_metrics(dossier_rapports / "metrics.json")
+        except ValueError as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Metriques illisibles : {erreur}",
+            ) from erreur
+
     @application.post(
         "/runs",
         response_model=EtatRun,
@@ -128,7 +195,7 @@ def creer_app(
             )
         try:
             disponibles = charger_scenarios(cible.scenarios_dir)
-        except ScenarioInvalide as erreur:
+        except (ScenarioInvalide, OSError) as erreur:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Scenarios de la cible invalides : {erreur}",
@@ -139,13 +206,13 @@ def creer_app(
         if inconnus:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=f"Scenarios inconnus pour {cible.identifiant!r} : {inconnus}",
+                detail=f"Scenarios inconnus pour {cible.nom!r} : {inconnus}",
             )
         scenarios = [par_id[identifiant] for identifiant in demandes]
         identifiant = f"run-{len(runs) + 1:04d}"
         etat = EtatRun(
             id=identifiant,
-            cible=cible.identifiant,
+            cible=cible.nom,
             statut="en_attente",
             scenarios=demandes,
             cree_le=_horodatage(),
@@ -173,4 +240,7 @@ def creer_app(
     return application
 
 
-app = creer_app()
+try:
+    app = creer_app()
+except CibleInvalide:
+    app = creer_app({})

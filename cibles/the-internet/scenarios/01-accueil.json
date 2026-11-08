@@ -1,0 +1,16 @@
+{
+  "id": "TI1",
+  "nom": "Chargement de l'accueil The Internet",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{base_url}", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Welcome to the-internet", "timeout_ms": 15000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Welcome to the-internet"},
+    {"type": "selecteur_visible", "selecteur": "@titre_accueil"},
+    {"type": "nombre_elements", "selecteur": "@liste_exemples", "minimum": 10},
+    {"type": "url_contient", "texte": "the-internet.herokuapp.com"}
+  ],
+  "max_duration_ms": 15000
+}

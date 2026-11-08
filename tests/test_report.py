@@ -5,6 +5,7 @@ from pathlib import Path
 
 from agent import checks, report
 from agent.runner import ResultatScenario
+from agent.targets import charger_cible
 
 
 def _resultat(identifiant: str, duree_ms: int, anomalies: list[checks.Anomalie]) -> ResultatScenario:
@@ -51,10 +52,58 @@ def test_metriques_detection_et_faux_positifs() -> None:
 def test_ecriture_et_lecture_rapport(tmp_path: Path) -> None:
     resultats = [_resultat("S1", 123, [])]
     chemin = tmp_path / "rapport.json"
-    rapport = report.ecrire_rapport(resultats, chemin)
+    cible = charger_cible("sentiment-app")
+    rapport = report.ecrire_rapport(resultats, chemin, cible=cible)
     assert chemin.is_file()
+    assert chemin.with_suffix(".md").is_file()
+    assert chemin.with_suffix(".html").is_file()
     assert rapport["resultats"][0]["id"] == "S1"
+    assert rapport["cible"]["nom"] == "sentiment-app"
+    assert rapport["verdict"] == "conforme"
+    assert set(rapport["fichiers"]) == {"json", "markdown", "html"}
+    assert rapport["resume"] == {
+        "total": 1,
+        "conformes": 1,
+        "anomalies": 0,
+        "avertissements": 0,
+    }
     assert report.charger_rapport(chemin)["resultats"][0]["duree_ms"] == 123
+
+
+def test_rendu_markdown_et_html_avec_anomalies_et_capture(tmp_path: Path) -> None:
+    capture = tmp_path / "captures" / "S1.png"
+    capture.parent.mkdir()
+    capture.write_bytes(b"png")
+    resultat = ResultatScenario(
+        scenario_id="S1",
+        nom="<script>alerte</script>",
+        type="ui",
+        conforme=False,
+        anomalies=[checks.Anomalie(checks.LENTEUR, "duree trop longue")],
+        avertissements=[
+            {
+                "type": "interface_modifiee",
+                "message": "selecteur principal absent",
+            }
+        ],
+        duree_ms=4321,
+        capture=str(capture),
+    )
+    chemin = tmp_path / "runs" / "run-0001.json"
+    rapport = report.ecrire_rapport([resultat], chemin, cible=charger_cible("sentiment-app"))
+
+    markdown = chemin.with_suffix(".md").read_text(encoding="utf-8")
+    html = chemin.with_suffix(".html").read_text(encoding="utf-8")
+    assert "# Rapport agent-qa - sentiment-app" in markdown
+    assert "| S1 |" in markdown
+    assert "### lenteur (1)" in markdown
+    assert "interface_modifiee" in markdown
+    assert "[capture](../captures/S1.png)" in markdown
+    assert "<table>" in html
+    assert "<script>alerte</script>" not in html
+    assert "&lt;script&gt;alerte&lt;/script&gt;" in html
+    assert 'href="../captures/S1.png"' in html
+    assert rapport["verdict"] == "anomalies"
 
 
 def test_enregistrer_run_conserve_l_historique(tmp_path: Path) -> None:

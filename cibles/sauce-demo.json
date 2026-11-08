@@ -1,0 +1,45 @@
+{
+  "nom": "sauce-demo",
+  "description": "Site public Sauce Demo, utilise en lecture seule avec un compte de test fourni par variables d'environnement.",
+  "base_url": "https://www.saucedemo.com/",
+  "api_url": null,
+  "ui_url": "https://www.saucedemo.com/",
+  "ignore_https_errors": false,
+  "dossier_cible": null,
+  "scenarios_dir": "sauce-demo/scenarios",
+  "seuils": {
+    "api_ms": 2000,
+    "ui_ms": 15000,
+    "navigation_ms": 30000,
+    "action_ms": 5000,
+    "lot_ms": 60000
+  },
+  "authentification": {
+    "url": "/",
+    "identifiant": {
+      "variable": "SAUCE_USER",
+      "selecteurs": ["id=user-name", "css=input[name=\"user-name\"]"]
+    },
+    "mot_de_passe": {
+      "variable": "SAUCE_PASSWORD",
+      "selecteurs": ["id=password", "css=input[name=\"password\"]"]
+    },
+    "valider": {
+      "selecteurs": ["id=login-button", "css=input[type=\"submit\"]"]
+    },
+    "succes": {
+      "url_contient": "/inventory.html",
+      "selecteurs": ["css=[data-test=\"inventory-item\"]"]
+    }
+  },
+  "selecteurs": {
+    "inventaire": ["css=[data-test=\"inventory-item\"]", "css=.inventory_item"],
+    "tri": ["css=[data-test=\"product-sort-container\"]", "css=select"],
+    "lien_produit": ["css=[data-test=\"item-0-title-link\"]", "css=.inventory_item_name"]
+  },
+  "vocabulaire_erreur": [
+    "Epic sadface",
+    "Something went wrong",
+    "locked out"
+  ]
+}

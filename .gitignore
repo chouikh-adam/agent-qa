@@ -14,6 +14,9 @@ reports/*
 !reports/.gitkeep
 !reports/metrics.json
 
+# Scenarios generes depuis docs/specs/
+scenarios_*/
+
 # Données lourdes téléchargées
 data/cache/
 

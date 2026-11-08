@@ -1,0 +1,31 @@
+{
+  "nom": "sentiment-app",
+  "description": "Application locale de demonstration : API FastAPI et interface Streamlit en lecture seule.",
+  "base_url": "http://127.0.0.1:8501",
+  "api_url": "http://127.0.0.1:8000",
+  "ui_url": "http://127.0.0.1:8501",
+  "ignore_https_errors": false,
+  "dossier_cible": "${SENTIMENT_APP_DIR}",
+  "scenarios_dir": "sentiment-app/scenarios",
+  "version_url": "{api_url}/health",
+  "version_champ": "model",
+  "seuils": {
+    "api_ms": 2000,
+    "ui_ms": 6000,
+    "navigation_ms": 30000,
+    "action_ms": 5000,
+    "lot_ms": 60000
+  },
+  "selecteurs": {
+    "champ_avis": ["id=avis", "css=textarea", "role=textbox|Avis client"],
+    "bouton_analyser": ["role=button|Analyser", "text=Analyser"],
+    "onglet_fichier": ["role=tab|Un fichier d'avis", "text=Un fichier d'avis"],
+    "champ_fichier": ["css=input[type=\"file\"]", "aria=Fichier CSV"]
+  },
+  "vocabulaire_erreur": [
+    "Page temporairement indisponible",
+    "Erreur HTTP",
+    "Traceback",
+    "Reponse invalide"
+  ]
+}

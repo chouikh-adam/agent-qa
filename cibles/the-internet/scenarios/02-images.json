@@ -1,0 +1,14 @@
+{
+  "id": "TI2",
+  "nom": "Lecture de la page Broken Images",
+  "type": "ui",
+  "etapes": [
+    {"action": "goto", "url": "{base_url}broken_images", "timeout_ms": 30000},
+    {"action": "attendre_texte", "texte": "Broken Images", "timeout_ms": 15000}
+  ],
+  "attendus": [
+    {"type": "texte_visible", "texte": "Broken Images"},
+    {"type": "nombre_elements", "selecteur": "@images", "minimum": 2}
+  ],
+  "max_duration_ms": 15000
+}

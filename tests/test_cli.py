@@ -30,7 +30,7 @@ def _ecrire_scenario(dossier: Path) -> None:
 
 def test_version_affiche_la_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["version"]) == 0
-    assert capsys.readouterr().out.strip() == "agent-qa 0.6.0"
+    assert capsys.readouterr().out.strip() == "agent-qa 1.0.0"
 
 
 def test_run_ecrit_le_rapport(
@@ -91,6 +91,14 @@ def test_run_refuse_un_scenario_inconnu(
     )
     assert code == 2
     assert "Scenarios inconnus : S9" in capsys.readouterr().err
+
+
+def test_liste_cibles(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["run", "--liste-cibles"]) == 0
+    sortie = capsys.readouterr().out
+    assert "sentiment-app" in sortie
+    assert "sauce-demo" in sortie
+    assert "the-internet" in sortie
 
 
 def test_serve_appelle_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1047,6 +1047,338 @@ v0.6.0
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+## Projet 13 : agent QA générique
+
+### P2 - Données Allociné téléchargées à l'exécution
+
+```powershell
+.venv\Scripts\python scripts\telecharger_donnees.py --force --taille 500 --graine 42
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : télécharger le parquet officiel avec vérification SHA256, tirer un échantillon
+aléatoire équilibré à l'exécution, enregistrer les métadonnées du run et supprimer l'usage du
+CSV figé pour les métriques officielles.
+
+**Obtenu** :
+
+```text
+source : https://huggingface.co/datasets/tblard/allocine/resolve/main/allocine/test-00000-of-00001.parquet
+statut HTTP : 200
+cache : data/cache/allocine_test.parquet (7580549 octets)
+SHA256 : 0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88
+echantillon : 500 avis, graine 42
+
+148 passed, 2 skipped, 1 warning in 52.64s
+All checks passed!
+Success: no issues found in 16 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le CSV `data/allocine_test_500.csv` est supprimé du dépôt.
+> `agent/donnees.py` télécharge le parquet dans `data/cache/` (ignoré), vérifie la taille et
+> le SHA256, tire l'échantillon avec la graine demandée et conserve les métadonnées. Chaque
+> rapport enregistre la date et l'heure, l'URL réelle, le code HTTP, la graine, le SHA256 et
+> les versions Playwright/Chromium. La version exposée par la cible est lue sur `/health`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### P3 - Générateur de scénarios depuis une spécification Markdown
+
+```powershell
+.venv\Scripts\agent-qa.exe generer --spec docs\specs\the-internet.md --sortie scenarios_the-internet --force
+.venv\Scripts\agent-qa.exe run --cible the-internet --dossier-scenarios scenarios_the-internet --sortie reports\cli\the-internet\generation.json
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : convertir une spécification lisible en scénarios JSON valides, sans modèle de
+langage, refuser toute ligne inconnue et fournir un exemple réel sur The Internet.
+
+**Obtenu** :
+
+```text
+Genere : scenarios_the-internet\01-ti1.json
+Genere : scenarios_the-internet\02-ti2.json
+Genere : scenarios_the-internet\03-ti3.json
+Scenarios generes : 3
+
+TI1 conforme 9927 ms (0 anomalie(s), 0 avertissement(s))
+TI2 conforme 4182 ms (0 anomalie(s), 0 avertissement(s))
+TI3 conforme 4423 ms (0 anomalie(s), 0 avertissement(s))
+Resultat : 3/3 conformes
+
+162 passed, 2 skipped, 1 warning in 52.88s
+All checks passed!
+Success: no issues found in 17 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** `agent/generateur.py` analyse une spécification Markdown
+> par règles déterministes, valide chaque scénario avec `schemas/scenario.schema.json` puis
+> écrit les fichiers JSON. La commande `agent-qa generer` refuse d'écraser un dossier non vide
+> sans `--force`. Les sorties `scenarios_*/` sont ignorées par Git. Le passage réel The
+> Internet ci-dessus a été effectué une seule fois pour cet exemple.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### P4 - Replis de sélecteurs et avertissements d'interface modifiée
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_replis.py -q
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : si le sélecteur principal disparaît après une modification de l'interface mais
+qu'un repli fonctionne, produire un avertissement `interface_modifiee` sans anomalie ; échouer
+seulement si tous les sélecteurs manquent.
+
+**Obtenu** :
+
+```text
+2 passed in 4.89s
+
+164 passed, 2 skipped, 1 warning in 57.81s
+All checks passed!
+Success: no issues found in 17 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests de bout en bout utilisent le serveur local
+> `tests/fixtures/serveur_fautif.py` avec une page dont les anciens sélecteurs ont disparu.
+> Le runner conserve `conforme: true`, remonte deux avertissements `interface_modifiee` et
+> échoue avec `element_absent` lorsque tous les replis manquent. Le comportement existait déjà
+> dans le cœur générique ; cette phase le verrouille par des tests de non-régression.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### P5 - Rapports Markdown/HTML, historique et métriques
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_report.py tests\test_api.py tests\test_client.py tests\test_interface.py -q
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+```
+
+**Attendu** : chaque rapport produit un JSON, un Markdown et un HTML cohérents ; l'API expose
+l'historique et les métriques ; l'interface Streamlit permet de consulter les rapports passés
+et les métriques agrégées sans relancer l'agent.
+
+**Obtenu** :
+
+```text
+31 passed, 1 warning in 3.71s
+
+171 passed, 2 skipped, 1 warning in 56.93s
+All checks passed!
+Success: no issues found in 23 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** `ecrire_rapport` ajoute désormais les chemins `json`,
+> `markdown` et `html` au rapport, calcule un verdict global et lie les captures en chemins
+> relatifs. Les anomalies sont regroupées par catégorie et les avertissements de repli sont
+> affichés séparément. Le HTML échappe les textes issus des scénarios. L'API expose
+> `GET /rapports`, `GET /rapports/{id}` et `GET /metrics` ; l'interface affiche l'historique,
+> le détail d'un rapport et les métriques. Les tests utilisent des dossiers temporaires et
+> n'ajoutent aucune valeur aux métriques officielles.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
+### P6 - Évaluation réelle, variabilité et démonstration des trois cibles
+
+```powershell
+.venv\Scripts\python scripts\evaluer_agent.py --graine 42 --taille 500
+& .\scripts\demo.ps1
+```
+
+**Attendu** : trois exécutions réelles complètes avec la même graine et le même échantillon,
+puis une démonstration reproductible des trois cibles avec captures, ports distincts et arrêt
+propre des services. Les échecs, lenteurs et tailles d'échantillon doivent rester visibles.
+
+**Obtenu** :
+
+```text
+Run 1 : 17/17 défauts, 0/5 faux positifs, total 21294 ms, moyenne 4258 ms, p95 5345 ms, évaluation 84148 ms
+Run 2 : 17/17 défauts, 0/5 faux positifs, total 18561 ms, moyenne 3712 ms, p95 5910 ms, évaluation 79655 ms
+Run 3 : 17/17 défauts, 0/5 faux positifs, total 17652 ms, moyenne 3530 ms, p95 5766 ms, évaluation 78908 ms
+
+sentiment-app : API http://127.0.0.1:51224, UI http://127.0.0.1:51225
+S1 conforme 134 ms (0 anomalie(s), 0 avertissement(s))
+S2 anomalie 16433 ms (1 anomalie(s), 0 avertissement(s))
+S3 anomalie 10802 ms (1 anomalie(s), 0 avertissement(s))
+S4 anomalie 11219 ms (1 anomalie(s), 0 avertissement(s))
+S5 anomalie 10071 ms (1 anomalie(s), 0 avertissement(s))
+S6 anomalie 11166 ms (1 anomalie(s), 0 avertissement(s))
+Cible : sentiment-app
+Resultat : 1/6 conformes
+SD1 conforme 4823 ms (0 anomalie(s), 0 avertissement(s))
+SD2 conforme 4672 ms (0 anomalie(s), 0 avertissement(s))
+Cible : sauce-demo
+Resultat : 2/2 conformes
+TI1 conforme 6901 ms (0 anomalie(s), 0 avertissement(s))
+TI2 conforme 8528 ms (0 anomalie(s), 0 avertissement(s))
+TI3 conforme 8612 ms (0 anomalie(s), 0 avertissement(s))
+Cible : the-internet
+Resultat : 3/3 conformes
+Anomalies observees : sentiment-app
+Arret propre : aucun nouveau processus python/uvicorn/streamlit/Chromium.
+```
+
+Variabilité sur trois runs : durée totale de 17 652 à 21 294 ms (médiane 18 561 ms, étendue
+3 642 ms, soit 19,6 % de la médiane) ; durée moyenne par scénario de 3 530 à 4 258 ms ; p95 de
+5 345 à 5 910 ms ; durée complète de l'évaluation de 78 908 à 84 148 ms. Les trois runs sont
+sous les seuils de 120 s et de 25 s au p95. L'échantillon Allociné reste de 500 avis avec la
+graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `NEGATIVE` et
+394 `INDETERMINE`. Le parquet source fait 7 580 549 octets et son SHA256 est
+`0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88`.
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les fichiers `reports/evaluation_run_1.json` à
+> `evaluation_run_3.json` et `reports/evaluation.json` contiennent les sorties réelles ; les
+> anciennes métriques ont été archivées dans `$env:TEMP\agent-qa-metrics-avant-p6.json` avant
+> de régénérer `reports/metrics.json`. Les trois runs détectent les 17 défauts documentés sans
+> faux positif sur les 5 contrôles sains, mais cette variabilité ne doit pas être lue comme une
+> garantie : l'échantillon Allociné reste limité à 500 avis et les sites tiers peuvent changer.
+>
+> Le premier essai générique de Sauce Demo a donné `0/2` : la cible utilisait
+> `data-testid=inventory-item` alors que le site expose `data-test="inventory-item"`. Le
+> correctif dans `cibles/sauce-demo.json`, verrouillé par un test de non-régression, donne
+> `2/2` sur le nouvel essai. Le test générique de The Internet donne `3/3`.
+>
+> La démo locale `sentiment-app` donne `1/6` : les cinq scénarios UI dépassent le seuil absolu
+> de 6 000 ms sous la charge de la machine (S2 à 16 433 ms, puis S3 à S6 entre 10 071 et
+> 11 219 ms), alors que S1 répond en 134 ms. Ces lenteurs sont réelles et conservées dans le
+> rapport `reports/demo/sentiment-app.json` ; aucun seuil n'a été relevé ni masqué. Les
+> captures `docs/captures/demo-sentiment-app.png`, `demo-sauce-demo.png` et
+> `demo-the-internet.png` proviennent de cette exécution. Mizane n'a pas été testé faute de
+> `MIZANE_USER` et `MIZANE_PASSWORD`.
+
+![P6 : démonstration sentiment-app](captures/demo-sentiment-app.png)
+
+![P6 : démonstration Sauce Demo](captures/demo-sauce-demo.png)
+
+![P6 : démonstration The Internet](captures/demo-the-internet.png)
+
+### P7 - Documentation générique et guide de démonstration
+
+```powershell
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+```
+
+**Attendu** : un README qui décrit l'outil générique et non seulement les TP, un guide pour
+ajouter une cible en cinq étapes, une démonstration reproductible en six étapes, et une mise
+à jour des métriques réelles de la phase 6.
+
+**Obtenu** :
+
+```text
+172 passed, 2 skipped, 1 warning in 114.75s (0:01:54)
+All checks passed!
+Success: no issues found in 23 source files
+Liens locaux OK : README.md, docs/demo.md, docs/ajouter-une-cible.md, docs/tp2-evaluation.md
+```
+
+- [x] Conforme pour les livrables documentaires
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le README est désormais centré sur l'agent générique :
+> installation, commandes, cibles fournies, rapports, API, démonstration, données, limites et
+> ajout d'une cible. Il renvoie vers les documents pédagogiques TP1 à TP6 sans les réécrire.
+>
+> `docs/ajouter-une-cible.md` décrit la procédure complète en cinq étapes : déclaration JSON,
+> scénarios, sélecteurs nommés et replis, authentification par variables d'environnement,
+> puis validation et tests. `docs/demo.md` décrit la démonstration en six étapes avec les
+> sorties réelles, les trois captures et l'interprétation des lenteurs de `sentiment-app`.
+> `docs/tp2-evaluation.md` utilise les trois runs de la phase 6, les 500 avis Allociné et la
+> capture UI actualisée.
+>
+> Le contrôle de couverture de la CI (`--cov-fail-under=90`) mesure `82,94 %` après l'ajout
+> des modules génériques. Ce point n'est pas documenté comme un succès et aucun seuil n'a été
+> abaissé : il est transmis à la phase 8 pour être corrigé avant la livraison.
+
+### P8 - Couverture, version `1.0.0` et livraison
+
+**Date** : 2026-11-08.
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+.venv\Scripts\python -m build
+py -3.12 -m venv "$env:TEMP\agent-qa-install-1.0.0"
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\python.exe" -m pip install dist\agent_qa-1.0.0-py3-none-any.whl
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\agent-qa.exe" version
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\agent-qa.exe" run --liste-cibles
+```
+
+**Attendu** : couverture supérieure ou égale à `90 %` sans modifier le seuil, version `1.0.0`
+cohérente dans le paquet, la CLI et les tests, roue installable dans un environnement neuf.
+
+**Obtenu** :
+
+```text
+191 passed, 2 skipped, 1 warning in 187.22s (0:03:07)
+Required test coverage of 90% reached. Total coverage: 91.61%
+All checks passed!
+Success: no issues found in 23 source files
+Successfully built agent_qa-1.0.0.tar.gz and agent_qa-1.0.0-py3-none-any.whl
+agent-qa 1.0.0
+sauce-demo - Site public Sauce Demo, utilise en lecture seule avec un compte de test fourni par variables d'environnement.
+sentiment-app - Application locale de demonstration : API FastAPI et interface Streamlit en lecture seule.
+the-internet - Site public The Internet, navigue en lecture seule sur des pages de demonstration.
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La couverture était mesurée à `82,94 %` en phase 7. La cause
+> principale était l'utilisation de la session Playwright synchrone : le greenlet associé
+> perturbe la collecte dans les blocs UI, alors que les tests de repli passaient. Trois fichiers
+> de tests sans navigateur réel ont été ajoutés : `tests/test_runner_sans_playwright.py`,
+> `tests/test_navigateur_sans_playwright.py` et `tests/test_selecteurs_sans_playwright.py`, soit
+> 19 tests unitaires supplémentaires. La couverture atteint `100 %` pour `agent/browser.py` et
+> `agent/selecteurs.py`, `97 %` pour `agent/runner.py` et `91,61 %` au total. Le seuil
+> `--cov-fail-under=90` n'a pas été modifié.
+>
+> La version passe à `1.0.0` dans `pyproject.toml`, `agent/__init__.py` et le test de la CLI.
+> Le README affiche les résultats réels, et `docs/tp6-livraison.md` porte un bandeau d'archive
+> pour conserver ses mesures `0.6.0` sans les confondre avec la livraison finale.
+>
+> La roue `agent_qa-1.0.0-py3-none-any.whl` fait 62 546 octets et l'archive source
+> `agent_qa-1.0.0.tar.gz` 83 636 octets. Leurs SHA256 sont respectivement
+> `AEF2333670BC612C4E3F75D6EF661799F6673506C53DD35CCB7F41E0CE9069C7` et
+> `742244878491569D6A3DFEEE1E4E2B751D7CDE0BB7338912829AE17A450E5493`. L'installation
+> dans un environnement Python 3.12 neuf affiche `agent-qa 1.0.0` et liste les trois cibles
+> livrées. Après ce commit, la branche est fusionnée dans `main`, le tag `v1.0.0` est créé et
+> poussé avec `main`, puis le ZIP de livraison est régénéré avec ses contrôles de hash et de
+> droits.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

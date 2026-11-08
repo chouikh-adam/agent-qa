@@ -2,6 +2,9 @@
 
 Date de consultation : 2026-11-06.
 
+Dernier téléchargement vérifié : 2026-11-08, HTTP 200, 7 580 549 octets,
+SHA256 `0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88`.
+
 ## Avis Allociné
 
 - Jeu de données : `tblard/allocine`
@@ -15,12 +18,18 @@ Date de consultation : 2026-11-06.
 - Contenu : 20 000 avis de test ; `review` (texte français) et `label` (0 = négatif, 1 = positif)
 - Distribution : 10 408 avis négatifs, 9 592 avis positifs
 - Tous les avis du fichier font au plus 2 000 caractères, la limite d'entrée de l'API.
-- Le fichier complet reste dans `data/cache/`, ignoré par Git.
-- Échantillon versionné : `data/allocine_test_500.csv`
-  - 500 avis, tirage stratifié déterministe (graine `20261106`), 250 négatifs et 250 positifs.
-  - SHA256 : `59204588A2674B949BBA81CA7923100DFD6B5BE68139DD66119D1AC22BD9E9FA`
-  - Taille : 287 399 octets
-- Commande de régénération : `python scripts/telecharger_donnees.py`
+- Le fichier complet est téléchargé à l'exécution dans `data/cache/`, ignoré par Git.
+- L'échantillon officiel est tiré à chaque exécution par `agent.donnees.charger_jeu` :
+  - 500 avis par défaut, tirage stratifié aléatoire équilibré (250 négatifs, 250 positifs) ;
+  - graine `42` par défaut, surchargeable avec `--graine`, enregistrée dans le rapport ;
+  - aucune métrique officielle ne dépend d'un CSV figé versionné.
+- Métadonnées enregistrées à chaque run : date et heure, URL réelle du fichier, code HTTP,
+  SHA256, taille, graine, versions Playwright et Chromium, URL et version de la cible.
+- Commande de préchargement : `python scripts/telecharger_donnees.py`
+- `scripts/evaluer_agent.py --graine 42 --taille 500` télécharge ou réutilise le cache,
+  puis enregistre l'échantillon et ses métadonnées dans chaque rapport.
+- Un CSV d'exemple peut être produit avec `--csv`, uniquement comme documentation,
+  jamais pour les métriques officielles.
 
 Citation :
 

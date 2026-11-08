@@ -1,6 +1,7 @@
 """Evaluation TP2 sur avis Allocine reels et cibles externes documentees."""
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -16,7 +17,7 @@ from typing import Any
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-from agent import app_locale, checks, cibles, config  # noqa: E402
+from agent import app_locale, checks, cibles, config, donnees, environnement  # noqa: E402
 from agent.report import (  # noqa: E402
     calculer_metriques,
     enregistrer_run,
@@ -25,9 +26,19 @@ from agent.report import (  # noqa: E402
 )
 from agent.runner import ResultatScenario  # noqa: E402
 
-AVIS_PATH = config.ROOT / "data" / "allocine_test_500.csv"
 VERITE_PATH = config.ROOT / "data" / "verite_terrain.json"
 NOMBRE_RUNS = 3
+
+
+def version_cible(sante: dict[str, Any]) -> str | None:
+    corps = sante.get("json")
+    if not isinstance(corps, dict):
+        return None
+    for cle in ("version", "model_version", "modele", "model"):
+        valeur = corps.get(cle)
+        if valeur:
+            return str(valeur)
+    return None
 
 
 def port_libre() -> int:
@@ -86,15 +97,26 @@ def executer_une_evaluation(
     numero: int,
     api_url: str,
     ui_url: str,
-    avis: list[dict[str, str]],
+    jeu: donnees.JeuDonnees,
+    sante_api: dict[str, Any],
+    sante_ui: dict[str, Any],
+    versions: dict[str, str],
 ) -> tuple[dict[str, Any], dict[str, Any], list[ResultatScenario], list[ResultatScenario]]:
     debut = time.perf_counter()
+    execute_le = maintenant_iso()
+    source_donnees = (
+        f"{jeu.url} (echantillon {len(jeu.lignes)} avis, graine {jeu.graine})"
+    )
     defauts, controles = cibles.executer_cibles_reelles(VERITE_PATH)
     capture = config.DOCS_CAPTURES_DIR / "tp2-allocs-ui.png" if numero == 1 else None
     controles.extend(
         [
-            app_locale.evaluer_contrat_api(api_url, avis),
-            app_locale.evaluer_contrat_ui(ui_url, avis[0], capture_path=capture),
+            app_locale.evaluer_contrat_api(
+                api_url, jeu.lignes, source=source_donnees
+            ),
+            app_locale.evaluer_contrat_ui(
+                ui_url, jeu.lignes[0], capture_path=capture, source=source_donnees
+            ),
         ]
     )
     defauts_testes = [resultat for resultat in defauts if resultat.details.get("teste", True)]
@@ -113,6 +135,15 @@ def executer_une_evaluation(
         durees_toutes_executions_ms=durees,
     )
     metriques["genere_le"] = maintenant_iso()
+    metriques["execute_le"] = execute_le
+    metriques["graine"] = jeu.graine
+    metriques["echantillon_avis"] = len(jeu.lignes)
+    metriques["source_donnees"] = jeu.url
+    metriques["statut_http_donnees"] = jeu.statut_http
+    metriques["sha256_donnees"] = jeu.sha256
+    metriques["statut_http_api"] = sante_api["statut_http"]
+    metriques["statut_http_ui"] = sante_ui["statut_http"]
+    metriques["version_cible"] = version_cible(sante_api)
     metriques["total_defauts_documentes"] = len(defauts)
     metriques["defauts_indisponibles"] = len(defauts) - len(defauts_testes)
     metriques["total_controles_documentes"] = len(controles)
@@ -127,13 +158,27 @@ def executer_une_evaluation(
         "execution": {
             "numero": numero,
             "sur": NOMBRE_RUNS,
+            "execute_le": execute_le,
             "api_url": api_url,
             "ui_url": ui_url,
+            "statut_http_api": sante_api["statut_http"],
+            "statut_http_ui": sante_ui["statut_http"],
+            "version_cible": version_cible(sante_api),
+            "sante_cible": sante_api.get("json"),
+            "versions": versions,
+            "graine": jeu.graine,
             "duree_evaluation_ms": metriques["duree_evaluation_ms"],
         },
         "donnees": {
-            "fichier": str(AVIS_PATH.relative_to(config.ROOT)),
-            "avis": len(avis),
+            "url": jeu.url,
+            "statut_http": jeu.statut_http,
+            "sha256": jeu.sha256,
+            "taille_octets": jeu.taille_octets,
+            "cache": str(jeu.source.relative_to(config.ROOT)),
+            "depuis_cache": jeu.depuis_cache,
+            "telecharge_le": jeu.telecharge_le,
+            "graine": jeu.graine,
+            "avis": len(jeu.lignes),
             "source": "data/SOURCES.md",
         },
         "cibles": {
@@ -194,11 +239,34 @@ def afficher_resultats(
 
 
 def main() -> int:
-    if not AVIS_PATH.is_file():
-        raise FileNotFoundError(
-            f"echantillon Allocine absent : {AVIS_PATH}; lancer scripts/telecharger_donnees.py"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--graine",
+        type=int,
+        default=donnees.GRAINE_DEFAUT,
+        help="graine de l'echantillon Allocine",
+    )
+    parser.add_argument(
+        "--taille",
+        type=int,
+        default=donnees.TAILLE_ECHANTILLON_DEFAUT,
+        help="taille de l'echantillon Allocine",
+    )
+    parser.add_argument(
+        "--force-donnees",
+        action="store_true",
+        help="retelecharger le parquet Allocine",
+    )
+    args = parser.parse_args()
+    try:
+        jeu = donnees.charger_jeu(
+            taille=args.taille,
+            graine=args.graine,
+            force=args.force_donnees,
         )
-    avis = app_locale.charger_avis(AVIS_PATH)
+    except (donnees.DonneesIndisponibles, ValueError) as erreur:
+        print(f"erreur donnees : {erreur}", file=sys.stderr)
+        return 1
     config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     config.DOCS_CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
     journal_dir = config.REPORTS_DIR / "logs"
@@ -255,12 +323,18 @@ def main() -> int:
         try:
             attendre(api_url + "/health")
             attendre(ui_url + "/_stcore/health")
+            versions = environnement.versions_navigateur()
+            sante_api = environnement.sonder(api_url + "/health")
+            sante_ui = environnement.sonder(ui_url + "/_stcore/health")
             print(f"API : {api_url}")
             print(f"UI  : {ui_url}")
-            print(f"Donnees : {len(avis)} avis Allocine ({AVIS_PATH.name})")
+            print(
+                f"Donnees : {len(jeu.lignes)} avis Allocine, graine {jeu.graine}, "
+                f"HTTP {jeu.statut_http}, {jeu.url}"
+            )
             for numero in range(1, NOMBRE_RUNS + 1):
                 rapport, metriques, defauts, controles = executer_une_evaluation(
-                    numero, api_url, ui_url, avis
+                    numero, api_url, ui_url, jeu, sante_api, sante_ui, versions
                 )
                 criteres_runs.append(rapport["criteres"])
                 chemin_run = config.REPORTS_DIR / f"evaluation_run_{numero}.json"

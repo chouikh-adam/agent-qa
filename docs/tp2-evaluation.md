@@ -3,7 +3,7 @@
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
 **Statut du document** : brouillon à relire par Adam.
-**Date de l'évaluation** : 2026-11-06.
+**Date de l'évaluation** : 2026-11-08.
 
 > **Brouillon à relire par Adam.**
 
@@ -33,15 +33,16 @@ les tests unitaires. Ils ne produisent plus les métriques officielles.
 | Fichier source | split `test`, parquet de 20 000 avis |
 | Taille du parquet | 7 580 549 octets |
 | SHA256 du parquet | `0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88` |
-| Échantillon versionné | `data/allocine_test_500.csv` |
-| Taille de l'échantillon | 287 399 octets |
-| SHA256 de l'échantillon | `59204588A2674B949BBA81CA7923100DFD6B5BE68139DD66119D1AC22BD9E9FA` |
+| Échantillon officiel | tirage aléatoire à l'exécution, aucun CSV figé |
+| Taille de l'échantillon | 500 avis par défaut |
 | Composition | 500 avis, 250 négatifs et 250 positifs |
-| Graine | `20261106`, tirage stratifié déterministe |
+| Graine | `42` par défaut, enregistrée dans chaque rapport |
 | Longueur maximale | 2 000 caractères, la limite de l'API |
 
-Le parquet complet est conservé dans `data/cache/`, ignoré par Git. La provenance complète,
-les commits des sites et les citations sont dans `data/SOURCES.md`.
+Le parquet complet est téléchargé à l'exécution dans `data/cache/`, ignoré par Git. Chaque
+run enregistre la date et l'heure, l'URL réelle, le code HTTP, le SHA256, la graine et les
+versions Playwright/Chromium. La provenance complète, les commits des sites et les citations
+sont dans `data/SOURCES.md`.
 
 Les labels Allociné ne sont pas utilisés comme vérité terrain pour calculer une exactitude :
 le modèle de démonstration n'a pas été entraîné sur ce jeu et aucune prétention de performance
@@ -86,19 +87,20 @@ Les sources officielles consultées sont Sauce Demo au commit
 | C01 | Sauce Demo, `standard_user` | Six produits, images normales, tri Z-A effectif, ajout du produit Bike Light effectif |
 | C02 | Sauce Demo, `standard_user` | Article dans le panier, bouton checkout normal, prénom et nom conservés, sous-total à 9,99 $ |
 | C03 | The Internet | Accueil en HTTP 200, titre `The Internet`, message d'accueil présent |
-| C04 | `sentiment-app` API | 500 réponses valides, label autorisé, score dans `[0, 1]`, abstention cohérente avec le seuil 0,60 |
-| C05 | `sentiment-app` UI | Un avis Allociné accepté, verdict autorisé et confiance cohérente |
+| C04 | `sentiment-app` API | 500 réponses valides, label autorisé, score dans `[0, 1]`, abstention cohérente avec le seuil 0,60 (scénario `A1`) |
+| C05 | `sentiment-app` UI | Un avis Allociné accepté, verdict autorisé et confiance cohérente (scénario `A2`) |
 
 ## Méthode
 
 ```powershell
 .venv\Scripts\python scripts\telecharger_donnees.py
-.venv\Scripts\python scripts\evaluer_agent.py
+.venv\Scripts\python scripts\evaluer_agent.py --graine 42 --taille 500
 ```
 
 Le script :
 
-1. vérifie la présence de `data/allocine_test_500.csv` ;
+1. télécharge le parquet Allociné dans `data/cache/` ou réutilise le cache, puis tire
+   l'échantillon avec la graine demandée ;
 2. lance l'API et Streamlit de `sentiment-app` sur deux ports libres ;
 3. exécute trois évaluations complètes consécutives ;
 4. exécute les 17 défauts et les 3 contrôles externes avec Playwright ;
@@ -127,17 +129,16 @@ panne synthétique.
 
 Les seuils de `agent/config.py` n'ont pas été modifiés. La durée complète inclut les défauts
 intentionnellement lents (D15, D17) et les 500 appels Allociné ; elle est donc supérieure au
-seuil des contrôles et documentée séparément. Le seuil indicatif de 20 secondes par contrôle
-n'est pas automatisé : le run 1 mesure 22 780 ms pour le contrôle UI Allociné, ce qui est
-reporté dans les limites.
+seuil des contrôles et documentée séparément. Le p95 des cinq contrôles du run 1 est
+`5 345 ms`, sous le seuil de `25 000 ms`.
 
 ## Résultats des trois runs finaux
 
 | Run | Détection | Faux positifs | Durée des contrôles | Moyenne des contrôles | p95 | Durée complète | Critères |
 |---|---:|---:|---:|---:|---:|---:|---|
-| 1 | 17/17 (100 %) | 0/5 (0 %) | 50 395 ms | 10 079 ms | 22 780 ms | 130 064 ms | Tous OK |
-| 2 | 17/17 (100 %) | 0/5 (0 %) | 38 355 ms | 7 671 ms | 12 233 ms | 123 855 ms | Tous OK |
-| 3 | 17/17 (100 %) | 0/5 (0 %) | 42 169 ms | 8 433 ms | 12 732 ms | 139 660 ms | Tous OK |
+| 1 | 17/17 (100 %) | 0/5 (0 %) | 21 294 ms | 4 258 ms | 5 345 ms | 84 148 ms | Tous OK |
+| 2 | 17/17 (100 %) | 0/5 (0 %) | 18 561 ms | 3 712 ms | 5 910 ms | 79 655 ms | Tous OK |
+| 3 | 17/17 (100 %) | 0/5 (0 %) | 17 652 ms | 3 530 ms | 5 766 ms | 78 908 ms | Tous OK |
 
 Résumé de `reports/metrics.json` :
 
@@ -147,8 +148,13 @@ detection               : min 17, médiane 17, max 17
 taux_detection          : min 1.0, médiane 1.0, max 1.0
 faux_positifs           : min 0, médiane 0, max 0
 taux_faux_positifs      : min 0.0, médiane 0.0, max 0.0
-duree_totale_ms         : min 38 355, médiane 42 169, max 50 395
+duree_totale_ms         : min 17 652, médiane 18 561, max 21 294
 ```
+
+La variabilité est réelle : la durée totale des contrôles varie de `17 652` à `21 294 ms`
+(étendue `3 642 ms`, soit `19,6 %` de la médiane), la moyenne par scénario de `3 530` à
+`4 258 ms` et le p95 de `5 345` à `5 910 ms`. La durée complète de l'évaluation varie de
+`78 908` à `84 148 ms` (étendue `5 240 ms`, `6,6 %` de la médiane).
 
 Les trois runs produisent les mêmes verdicts : les 17 défauts sont détectés et les 5
 contrôles sont conformes. Aucun résultat synthétique n'est inclus dans ce fichier.
@@ -157,37 +163,38 @@ contrôles sont conformes. Aucun résultat synthétique n'est inclus dans ce fic
 
 | ID | Durée | Résultat | Preuve observée |
 |---|---:|---|---|
-| D01 | 3 761 ms | Détecté | Images `sl-404` dans l'inventaire |
-| D02 | 4 279 ms | Détecté | Le tri Z-A ne change pas l'ordre |
-| D03 | 5 015 ms | Détecté | Le produit impair n'est pas ajouté |
-| D04 | 6 218 ms | Détecté | Remove pair sans effet dans la liste |
-| D05 | 4 961 ms | Détecté | Champs du checkout écrasés |
-| D06 | 7 070 ms | Détecté | Lien du produit 0 décalé vers le produit 1 |
-| D07 | 4 479 ms | Détecté | Alerte au tri |
-| D08 | 5 247 ms | Détecté | Erreur JavaScript à l'ajout impair |
-| D09 | 6 363 ms | Détecté | Aucune description sur la fiche produit |
-| D10 | 4 396 ms | Détecté | Première image `sl-404` |
-| D11 | 4 396 ms | Détecté | Prix hors catalogue |
-| D12 | 4 396 ms | Détecté | Deux noms alignés à droite |
-| D13 | 4 396 ms | Détecté | Bouton désaligné |
-| D14 | 3 628 ms | Détecté | Classe `btn_visual_failure` sur checkout |
-| D15 | 5 333 ms | Détecté | Inventaire ralenti, connexion à 5 333 ms |
-| D16 | 5 180 ms | Détecté | Deux images avec `naturalWidth` égal à zéro |
-| D17 | 32 014 ms | Détecté | `/slow_external` répond 503 après 32 014 ms |
+| D01 | 4 656 ms | Détecté | Images `sl-404` dans l'inventaire |
+| D02 | 5 074 ms | Détecté | Le tri Z-A ne change pas l'ordre |
+| D03 | 5 716 ms | Détecté | Le produit impair n'est pas ajouté |
+| D04 | 6 797 ms | Détecté | Remove pair sans effet dans la liste |
+| D06 | 7 570 ms | Détecté | Lien du produit 0 décalé vers le produit 1 |
+| D05 | 3 031 ms | Détecté | Champs du checkout écrasés |
+| D07 | 2 423 ms | Détecté | Alerte au tri |
+| D08 | 3 069 ms | Détecté | Erreur JavaScript à l'ajout impair |
+| D09 | 4 109 ms | Détecté | Aucune description sur la fiche produit |
+| D10 | 1 840 ms | Détecté | Première image `sl-404` |
+| D11 | 1 840 ms | Détecté | Prix hors catalogue |
+| D12 | 1 840 ms | Détecté | Deux noms alignés à droite |
+| D13 | 1 840 ms | Détecté | Bouton désaligné |
+| D14 | 2 153 ms | Détecté | Classe `btn_visual_failure` sur checkout |
+| D15 | 5 107 ms | Détecté | Inventaire ralenti, connexion à 5 107 ms |
+| D16 | 4 864 ms | Détecté | Deux images avec `naturalWidth` égal à zéro |
+| D17 | 31 353 ms | Détecté | `/slow_external` répond 503 après 31 353 ms |
 
 Les durées de D10 à D13 sont identiques car les quatre vérifications partagent la même page
 d'inventaire `visual_user` et sont mesurées depuis le début du groupe. Ce n'est pas une
-duplication de résultat.
+duplication de résultat. L'ordre D06 puis D05 est celui du rapport réel, pas une numérotation
+continue.
 
 ### Contrôles du run 1
 
 | ID | Durée | Résultat | Détail |
 |---|---:|---|---|
-| C01 | 5 312 ms | Conforme | Badge à 1, tri Z-A effectif |
-| C02 | 5 382 ms | Conforme | Prénom et nom conservés, sous-total 9,99 $ |
-| C03 | 7 388 ms | Conforme | HTTP 200, titre `The Internet` |
-| C04 | 9 533 ms | Conforme | 500/500 réponses API valides |
-| C05 | 22 780 ms | Conforme | Verdict `INDETERMINE`, confiance 55 % |
+| C01 | 3 269 ms | Conforme | Badge à 1, tri Z-A effectif |
+| C02 | 2 296 ms | Conforme | Prénom et nom conservés, sous-total 9,99 $ |
+| C03 | 5 345 ms | Conforme | HTTP 200, titre `The Internet` |
+| A1 (C04) | 5 226 ms | Conforme | 500/500 réponses API valides |
+| A2 (C05) | 5 158 ms | Conforme | Verdict `INDETERMINE`, confiance 59 % |
 
 ## Contrat Allociné
 
@@ -197,20 +204,20 @@ Les 500 avis du run 1 donnent :
 total                 : 500
 valides               : 500
 invalides             : 0
-INDETERMINE           : 390
-NEGATIVE              : 23
-POSITIVE              : 87
-abstentions           : 390
+INDETERMINE           : 394
+NEGATIVE              : 26
+POSITIVE              : 80
+abstentions           : 394
 seuil                 : 0.60
 ```
 
 Toutes les réponses respectent le label autorisé, le score dans `[0, 1]` et la cohérence de
-l'abstention. Le modèle de démonstration abstient sur 390 avis sur 500, ce qui montre une
-faible couverture de ce vocabulaire, mais ce n'est pas une mesure d'exactitude.
+l'abstention. Le modèle de démonstration abstient sur 394 avis sur 500 (`78,8 %`), ce qui
+montre une faible couverture de ce vocabulaire, mais ce n'est pas une mesure d'exactitude.
 
 L'interface accepte le premier avis réel de l'échantillon et affiche
-`Je ne sais pas : à faire vérifier par un humain` avec `55 %`. La capture est
-`docs/captures/tp2-allocs-ui.png` (55 339 octets).
+`Je ne sais pas : à faire vérifier par un humain` avec `59 %`. La capture est
+`docs/captures/tp2-allocs-ui.png` (41 855 octets).
 
 ## Reproductibilité et incidents de mise au point
 
@@ -233,15 +240,15 @@ Les trois runs finaux sont stables. Les runs intermédiaires ne sont pas dans
 |---|---:|---:|---:|---:|
 | Taux de détection | ≥ 90 % | 100 % OK | 100 % OK | 100 % OK |
 | Taux de faux positifs | ≤ 10 % | 0 % OK | 0 % OK | 0 % OK |
-| Durée des contrôles | ≤ 120 000 ms | 50 395 ms OK | 38 355 ms OK | 42 169 ms OK |
-| 95e centile | ≤ 25 000 ms | 22 780 ms OK | 12 233 ms OK | 12 732 ms OK |
+| Durée des contrôles | ≤ 120 000 ms | 21 294 ms OK | 18 561 ms OK | 17 652 ms OK |
+| 95e centile | ≤ 25 000 ms | 5 345 ms OK | 5 910 ms OK | 5 766 ms OK |
 | Reproductibilité | 3 runs, mêmes verdicts | Référence | Identique | Identique |
 
 ## Captures
 
 | Fichier | Contenu | Taille |
 |---|---|---:|
-| `docs/captures/tp2-allocs-ui.png` | Contrat UI Allociné, run 1 | 55 339 octets |
+| `docs/captures/tp2-allocs-ui.png` | Contrat UI Allociné, run 1 | 41 855 octets |
 
 Les captures TP1 et les anciennes captures du TP2 synthétique restent dans
 `docs/captures/` pour l'historique du journal ; elles ne sont pas utilisées dans les métriques
@@ -262,11 +269,13 @@ officielles ci-dessus.
 - **Défauts temporels** : D15 et D17 dépendent de la charge et du réseau. D17 inclut
   volontairement un délai d'environ 30 secondes et un statut 503.
 - **Allociné sans vérité terrain** : les 500 avis servent au contrat, pas à l'exactitude. Le
-  taux d'abstention de 78 % n'est pas un score de qualité du modèle.
-- **Durée complète** : les runs complets durent 123 à 140 secondes à cause de D17 et des 500
-  appels Allociné. Le seuil de 120 secondes porte uniquement sur les 5 contrôles sains.
-- **Seuil par contrôle** : le seuil indicatif de 20 secondes par contrôle n'est pas
-  automatisé ; le contrôle UI Allociné du run 1 mesure 22 780 ms.
+  taux d'abstention de `78,8 %` n'est pas un score de qualité du modèle.
+- **Durée complète** : les runs complets durent `78 908` à `84 148 ms` à cause de D17 et des
+  500 appels Allociné. Le seuil de 120 secondes porte uniquement sur les 5 contrôles sains.
+- **Démo locale séparée** : sous la charge de la machine, la démonstration générique
+  `sentiment-app` du journal P6 mesure cinq scénarios UI entre `10 071` et `16 433 ms`, au-delà
+  du seuil absolu de `6 000 ms`. Ces valeurs ne sont pas comptées dans les métriques TP2
+  ci-dessus ; aucun seuil n'a été relevé.
 - **Métriques non synthétiques** : le serveur fautif local reste testé unitairement, mais ses
   résultats ne sont pas comptés dans les métriques officielles.
 
