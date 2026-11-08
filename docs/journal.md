@@ -1321,6 +1321,64 @@ Liens locaux OK : README.md, docs/demo.md, docs/ajouter-une-cible.md, docs/tp2-e
 > des modules génériques. Ce point n'est pas documenté comme un succès et aucun seuil n'a été
 > abaissé : il est transmis à la phase 8 pour être corrigé avant la livraison.
 
+### P8 - Couverture, version `1.0.0` et livraison
+
+**Date** : 2026-11-08.
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+.venv\Scripts\python -m build
+py -3.12 -m venv "$env:TEMP\agent-qa-install-1.0.0"
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\python.exe" -m pip install dist\agent_qa-1.0.0-py3-none-any.whl
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\agent-qa.exe" version
+& "$env:TEMP\agent-qa-install-1.0.0\Scripts\agent-qa.exe" run --liste-cibles
+```
+
+**Attendu** : couverture supérieure ou égale à `90 %` sans modifier le seuil, version `1.0.0`
+cohérente dans le paquet, la CLI et les tests, roue installable dans un environnement neuf.
+
+**Obtenu** :
+
+```text
+191 passed, 2 skipped, 1 warning in 187.22s (0:03:07)
+Required test coverage of 90% reached. Total coverage: 91.61%
+All checks passed!
+Success: no issues found in 23 source files
+Successfully built agent_qa-1.0.0.tar.gz and agent_qa-1.0.0-py3-none-any.whl
+agent-qa 1.0.0
+sauce-demo - Site public Sauce Demo, utilise en lecture seule avec un compte de test fourni par variables d'environnement.
+sentiment-app - Application locale de demonstration : API FastAPI et interface Streamlit en lecture seule.
+the-internet - Site public The Internet, navigue en lecture seule sur des pages de demonstration.
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** La couverture était mesurée à `82,94 %` en phase 7. La cause
+> principale était l'utilisation de la session Playwright synchrone : le greenlet associé
+> perturbe la collecte dans les blocs UI, alors que les tests de repli passaient. Trois fichiers
+> de tests sans navigateur réel ont été ajoutés : `tests/test_runner_sans_playwright.py`,
+> `tests/test_navigateur_sans_playwright.py` et `tests/test_selecteurs_sans_playwright.py`, soit
+> 19 tests unitaires supplémentaires. La couverture atteint `100 %` pour `agent/browser.py` et
+> `agent/selecteurs.py`, `97 %` pour `agent/runner.py` et `91,61 %` au total. Le seuil
+> `--cov-fail-under=90` n'a pas été modifié.
+>
+> La version passe à `1.0.0` dans `pyproject.toml`, `agent/__init__.py` et le test de la CLI.
+> Le README affiche les résultats réels, et `docs/tp6-livraison.md` porte un bandeau d'archive
+> pour conserver ses mesures `0.6.0` sans les confondre avec la livraison finale.
+>
+> La roue `agent_qa-1.0.0-py3-none-any.whl` fait 62 546 octets et l'archive source
+> `agent_qa-1.0.0.tar.gz` 83 636 octets. Leurs SHA256 sont respectivement
+> `AEF2333670BC612C4E3F75D6EF661799F6673506C53DD35CCB7F41E0CE9069C7` et
+> `742244878491569D6A3DFEEE1E4E2B751D7CDE0BB7338912829AE17A450E5493`. L'installation
+> dans un environnement Python 3.12 neuf affiche `agent-qa 1.0.0` et liste les trois cibles
+> livrées. Après ce commit, la branche est fusionnée dans `main`, le tag `v1.0.0` est créé et
+> poussé avec `main`, puis le ZIP de livraison est régénéré avec ses contrôles de hash et de
+> droits.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

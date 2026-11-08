@@ -7,6 +7,8 @@ JSON, Markdown et HTML.
 L'outil ne modifie pas les applications cibles. Il travaille en lecture seule sur des sites
 publics de démonstration, une application locale ou toute cible décrite par un fichier JSON.
 
+Version livrée : `1.0.0`.
+
 > **Brouillon à relire par Adam.** Ce README décrit l'outil générique ; les documents de
 > suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).
 
@@ -172,10 +174,10 @@ Dernière validation locale de référence :
 
 | Contrôle | Résultat |
 |---|---|
-| Suite complète | `172 passed, 2 skipped` |
+| Suite complète | `191 passed, 2 skipped` |
 | `ruff check .` | `All checks passed!` |
-| `mypy agent api ui` | `Success: no issues found` |
-| Couverture | contrôle CI de `90 %` exécuté avant la livraison |
+| `mypy agent api ui` | `Success: no issues found in 23 source files` |
+| Couverture | `91,61 %` (seuil `90 %`) |
 
 Les résultats détaillés et les difficultés rencontrées sont consignés dans le journal.
 

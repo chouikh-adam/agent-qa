@@ -7,6 +7,9 @@
 
 > **Brouillon à relire par Adam.**
 
+> **Archive TP6.** Les mesures de ce document décrivent la version `0.6.0` et le tag
+> `v0.6.0`. La livraison finale `1.0.0` est décrite dans le README et le journal (Phase 8).
+
 ## Objectif
 
 Le TP6 transforme le dépôt en paquet Python installable et fournit une commande unique
