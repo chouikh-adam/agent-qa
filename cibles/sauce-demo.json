@@ -29,13 +29,13 @@
     },
     "succes": {
       "url_contient": "/inventory.html",
-      "selecteurs": ["data-testid=inventory-item"]
+      "selecteurs": ["css=[data-test=\"inventory-item\"]"]
     }
   },
   "selecteurs": {
-    "inventaire": ["data-testid=inventory-item", "css=.inventory_item"],
-    "tri": ["data-testid=product-sort-container", "css=select"],
-    "lien_produit": ["data-testid=item-0-title-link", "css=.inventory_item_name"]
+    "inventaire": ["css=[data-test=\"inventory-item\"]", "css=.inventory_item"],
+    "tri": ["css=[data-test=\"product-sort-container\"]", "css=select"],
+    "lien_produit": ["css=[data-test=\"item-0-title-link\"]", "css=.inventory_item_name"]
   },
   "vocabulaire_erreur": [
     "Epic sadface",

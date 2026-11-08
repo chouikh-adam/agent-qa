@@ -44,6 +44,18 @@ def test_les_cibles_du_depot_sont_valides_et_executables() -> None:
         assert cible.scenario_ids()
 
 
+def test_sauce_demo_utilise_l_attribut_data_test_reel() -> None:
+    cible = charger_cible("sauce-demo")
+    selecteurs = [
+        *cible.selecteurs_de("@inventaire"),
+        *cible.selecteurs_de("@tri"),
+        *cible.selecteurs_de("@lien_produit"),
+        *cible.authentification.succes_selecteurs,
+    ]
+    assert all("data-testid=" not in selecteur for selecteur in selecteurs)
+    assert all("[data-test=" in selecteur for selecteur in selecteurs[0::2])
+
+
 def test_lister_cibles_plat_et_dossier(tmp_path: Path) -> None:
     plate = tmp_path / "plate.json"
     plate.write_text(json.dumps(_cible_json(tmp_path, nom="plate")), encoding="utf-8")

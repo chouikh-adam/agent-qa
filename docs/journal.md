@@ -1203,6 +1203,84 @@ Success: no issues found in 23 source files
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+### P6 - Évaluation réelle, variabilité et démonstration des trois cibles
+
+```powershell
+.venv\Scripts\python scripts\evaluer_agent.py --graine 42 --taille 500
+& .\scripts\demo.ps1
+```
+
+**Attendu** : trois exécutions réelles complètes avec la même graine et le même échantillon,
+puis une démonstration reproductible des trois cibles avec captures, ports distincts et arrêt
+propre des services. Les échecs, lenteurs et tailles d'échantillon doivent rester visibles.
+
+**Obtenu** :
+
+```text
+Run 1 : 17/17 défauts, 0/5 faux positifs, total 21294 ms, moyenne 4258 ms, p95 5345 ms, évaluation 84148 ms
+Run 2 : 17/17 défauts, 0/5 faux positifs, total 18561 ms, moyenne 3712 ms, p95 5910 ms, évaluation 79655 ms
+Run 3 : 17/17 défauts, 0/5 faux positifs, total 17652 ms, moyenne 3530 ms, p95 5766 ms, évaluation 78908 ms
+
+sentiment-app : API http://127.0.0.1:51224, UI http://127.0.0.1:51225
+S1 conforme 134 ms (0 anomalie(s), 0 avertissement(s))
+S2 anomalie 16433 ms (1 anomalie(s), 0 avertissement(s))
+S3 anomalie 10802 ms (1 anomalie(s), 0 avertissement(s))
+S4 anomalie 11219 ms (1 anomalie(s), 0 avertissement(s))
+S5 anomalie 10071 ms (1 anomalie(s), 0 avertissement(s))
+S6 anomalie 11166 ms (1 anomalie(s), 0 avertissement(s))
+Cible : sentiment-app
+Resultat : 1/6 conformes
+SD1 conforme 4823 ms (0 anomalie(s), 0 avertissement(s))
+SD2 conforme 4672 ms (0 anomalie(s), 0 avertissement(s))
+Cible : sauce-demo
+Resultat : 2/2 conformes
+TI1 conforme 6901 ms (0 anomalie(s), 0 avertissement(s))
+TI2 conforme 8528 ms (0 anomalie(s), 0 avertissement(s))
+TI3 conforme 8612 ms (0 anomalie(s), 0 avertissement(s))
+Cible : the-internet
+Resultat : 3/3 conformes
+Anomalies observees : sentiment-app
+Arret propre : aucun nouveau processus python/uvicorn/streamlit/Chromium.
+```
+
+Variabilité sur trois runs : durée totale de 17 652 à 21 294 ms (médiane 18 561 ms, étendue
+3 642 ms, soit 19,6 % de la médiane) ; durée moyenne par scénario de 3 530 à 4 258 ms ; p95 de
+5 345 à 5 910 ms ; durée complète de l'évaluation de 78 908 à 84 148 ms. Les trois runs sont
+sous les seuils de 120 s et de 25 s au p95. L'échantillon Allociné reste de 500 avis avec la
+graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `NEGATIVE` et
+394 `INDETERMINE`. Le parquet source fait 7 580 549 octets et son SHA256 est
+`0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88`.
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les fichiers `reports/evaluation_run_1.json` à
+> `evaluation_run_3.json` et `reports/evaluation.json` contiennent les sorties réelles ; les
+> anciennes métriques ont été archivées dans `$env:TEMP\agent-qa-metrics-avant-p6.json` avant
+> de régénérer `reports/metrics.json`. Les trois runs détectent les 17 défauts documentés sans
+> faux positif sur les 5 contrôles sains, mais cette variabilité ne doit pas être lue comme une
+> garantie : l'échantillon Allociné reste limité à 500 avis et les sites tiers peuvent changer.
+>
+> Le premier essai générique de Sauce Demo a donné `0/2` : la cible utilisait
+> `data-testid=inventory-item` alors que le site expose `data-test="inventory-item"`. Le
+> correctif dans `cibles/sauce-demo.json`, verrouillé par un test de non-régression, donne
+> `2/2` sur le nouvel essai. Le test générique de The Internet donne `3/3`.
+>
+> La démo locale `sentiment-app` donne `1/6` : les cinq scénarios UI dépassent le seuil absolu
+> de 6 000 ms sous la charge de la machine (S2 à 16 433 ms, puis S3 à S6 entre 10 071 et
+> 11 219 ms), alors que S1 répond en 134 ms. Ces lenteurs sont réelles et conservées dans le
+> rapport `reports/demo/sentiment-app.json` ; aucun seuil n'a été relevé ni masqué. Les
+> captures `docs/captures/demo-sentiment-app.png`, `demo-sauce-demo.png` et
+> `demo-the-internet.png` proviennent de cette exécution. Mizane n'a pas été testé faute de
+> `MIZANE_USER` et `MIZANE_PASSWORD`.
+
+![P6 : démonstration sentiment-app](captures/demo-sentiment-app.png)
+
+![P6 : démonstration Sauce Demo](captures/demo-sauce-demo.png)
+
+![P6 : démonstration The Internet](captures/demo-the-internet.png)
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
