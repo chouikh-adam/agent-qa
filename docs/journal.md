@@ -1281,6 +1281,46 @@ graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `N
 
 ![P6 : démonstration The Internet](captures/demo-the-internet.png)
 
+### P7 - Documentation générique et guide de démonstration
+
+```powershell
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+```
+
+**Attendu** : un README qui décrit l'outil générique et non seulement les TP, un guide pour
+ajouter une cible en cinq étapes, une démonstration reproductible en six étapes, et une mise
+à jour des métriques réelles de la phase 6.
+
+**Obtenu** :
+
+```text
+172 passed, 2 skipped, 1 warning in 114.75s (0:01:54)
+All checks passed!
+Success: no issues found in 23 source files
+Liens locaux OK : README.md, docs/demo.md, docs/ajouter-une-cible.md, docs/tp2-evaluation.md
+```
+
+- [x] Conforme pour les livrables documentaires
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le README est désormais centré sur l'agent générique :
+> installation, commandes, cibles fournies, rapports, API, démonstration, données, limites et
+> ajout d'une cible. Il renvoie vers les documents pédagogiques TP1 à TP6 sans les réécrire.
+>
+> `docs/ajouter-une-cible.md` décrit la procédure complète en cinq étapes : déclaration JSON,
+> scénarios, sélecteurs nommés et replis, authentification par variables d'environnement,
+> puis validation et tests. `docs/demo.md` décrit la démonstration en six étapes avec les
+> sorties réelles, les trois captures et l'interprétation des lenteurs de `sentiment-app`.
+> `docs/tp2-evaluation.md` utilise les trois runs de la phase 6, les 500 avis Allociné et la
+> capture UI actualisée.
+>
+> Le contrôle de couverture de la CI (`--cov-fail-under=90`) mesure `82,94 %` après l'ajout
+> des modules génériques. Ce point n'est pas documenté comme un succès et aucun seuil n'a été
+> abaissé : il est transmis à la phase 8 pour être corrigé avant la livraison.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
