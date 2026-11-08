@@ -9,7 +9,7 @@ from pathlib import Path
 
 import uvicorn
 
-from agent import __version__, config, report, runner
+from agent import __version__, config, generateur, report, runner
 from agent.latence import ReferenceLatence
 from agent.scenarios import ScenarioInvalide, charger_scenarios
 from agent.targets import Cible, CibleInvalide, charger_cible, lister_cibles
@@ -47,6 +47,20 @@ def _cible_execution(args: argparse.Namespace) -> Cible:
     if args.dossier_cible is not None:
         cible = replace(cible, dossier_cible=args.dossier_cible)
     return cible
+
+
+def _generer(args: argparse.Namespace) -> int:
+    try:
+        chemins = generateur.generer(
+            args.spec, args.sortie, force=args.force
+        )
+    except (generateur.SpecInvalide, OSError) as erreur:
+        print(f"Erreur de generation : {erreur}", file=sys.stderr)
+        return 2
+    for chemin in chemins:
+        print(f"Genere : {chemin}")
+    print(f"Scenarios generes : {len(chemins)}")
+    return 0
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -138,6 +152,29 @@ def construire_parseur() -> argparse.ArgumentParser:
 
     version = sous_commandes.add_parser("version", help="Affiche la version installee.")
     version.set_defaults(action=_version)
+
+    generation = sous_commandes.add_parser(
+        "generer",
+        help="Genere des scenarios JSON valides depuis une specification Markdown.",
+    )
+    generation.add_argument(
+        "--spec",
+        type=Path,
+        required=True,
+        help="Fichier Markdown de specification, par exemple docs/specs/the-internet.md.",
+    )
+    generation.add_argument(
+        "--sortie",
+        type=Path,
+        required=True,
+        help="Dossier de sortie des scenarios JSON.",
+    )
+    generation.add_argument(
+        "--force",
+        action="store_true",
+        help="Remplace les scenarios deja presents dans le dossier de sortie.",
+    )
+    generation.set_defaults(action=_generer)
 
     execution = sous_commandes.add_parser(
         "run",

@@ -1088,6 +1088,49 @@ Success: no issues found in 16 source files
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+### P3 - Générateur de scénarios depuis une spécification Markdown
+
+```powershell
+.venv\Scripts\agent-qa.exe generer --spec docs\specs\the-internet.md --sortie scenarios_the-internet --force
+.venv\Scripts\agent-qa.exe run --cible the-internet --dossier-scenarios scenarios_the-internet --sortie reports\cli\the-internet\generation.json
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : convertir une spécification lisible en scénarios JSON valides, sans modèle de
+langage, refuser toute ligne inconnue et fournir un exemple réel sur The Internet.
+
+**Obtenu** :
+
+```text
+Genere : scenarios_the-internet\01-ti1.json
+Genere : scenarios_the-internet\02-ti2.json
+Genere : scenarios_the-internet\03-ti3.json
+Scenarios generes : 3
+
+TI1 conforme 9927 ms (0 anomalie(s), 0 avertissement(s))
+TI2 conforme 4182 ms (0 anomalie(s), 0 avertissement(s))
+TI3 conforme 4423 ms (0 anomalie(s), 0 avertissement(s))
+Resultat : 3/3 conformes
+
+162 passed, 2 skipped, 1 warning in 52.88s
+All checks passed!
+Success: no issues found in 17 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** `agent/generateur.py` analyse une spécification Markdown
+> par règles déterministes, valide chaque scénario avec `schemas/scenario.schema.json` puis
+> écrit les fichiers JSON. La commande `agent-qa generer` refuse d'écraser un dossier non vide
+> sans `--force`. Les sorties `scenarios_*/` sont ignorées par Git. Le passage réel The
+> Internet ci-dessus a été effectué une seule fois pour cet exemple.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
