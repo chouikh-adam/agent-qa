@@ -1131,6 +1131,41 @@ Success: no issues found in 17 source files
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+### P4 - Replis de sélecteurs et avertissements d'interface modifiée
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_replis.py -q
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : si le sélecteur principal disparaît après une modification de l'interface mais
+qu'un repli fonctionne, produire un avertissement `interface_modifiee` sans anomalie ; échouer
+seulement si tous les sélecteurs manquent.
+
+**Obtenu** :
+
+```text
+2 passed in 4.89s
+
+164 passed, 2 skipped, 1 warning in 57.81s
+All checks passed!
+Success: no issues found in 17 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Les tests de bout en bout utilisent le serveur local
+> `tests/fixtures/serveur_fautif.py` avec une page dont les anciens sélecteurs ont disparu.
+> Le runner conserve `conforme: true`, remonte deux avertissements `interface_modifiee` et
+> échoue avec `element_absent` lorsque tous les replis manquent. Le comportement existait déjà
+> dans le cœur générique ; cette phase le verrouille par des tests de non-régression.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
