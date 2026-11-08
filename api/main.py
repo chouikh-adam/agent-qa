@@ -16,6 +16,25 @@ from api.schemas import DemandeRun, Erreur, EtatRun, Sante
 Executeur = Callable[[dict[str, Any], Cible], runner.ResultatScenario]
 
 
+def _rapport_resume(chemin: Path) -> dict[str, Any] | None:
+    try:
+        rapport = report.charger_rapport(chemin)
+    except (OSError, ValueError):
+        return None
+    cible = rapport.get("cible")
+    nom_cible = cible.get("nom") if isinstance(cible, dict) else None
+    resume = rapport.get("resume")
+    fichiers = rapport.get("fichiers")
+    return {
+        "id": chemin.stem,
+        "cible": nom_cible,
+        "genere_le": rapport.get("genere_le"),
+        "verdict": rapport.get("verdict"),
+        "resume": resume if isinstance(resume, dict) else {},
+        "fichiers": fichiers if isinstance(fichiers, dict) else {},
+    }
+
+
 def cibles_par_defaut() -> dict[str, Cible]:
     """Toutes les cibles declarees dans cibles/ forment la liste blanche."""
     return charger_toutes_cibles()
@@ -108,6 +127,53 @@ def creer_app(
         return [
             _description_cible(liste_cibles[nom]) for nom in sorted(liste_cibles)
         ]
+
+    @application.get("/rapports")
+    def lister_rapports() -> list[dict[str, Any]]:
+        dossier = dossier_rapports / "runs"
+        if not dossier.is_dir():
+            return []
+        rapports = [
+            resume
+            for chemin in dossier.glob("*.json")
+            if (resume := _rapport_resume(chemin)) is not None
+        ]
+        return sorted(
+            rapports,
+            key=lambda item: str(item.get("genere_le") or ""),
+            reverse=True,
+        )
+
+    @application.get("/rapports/{identifiant}")
+    def lire_rapport(identifiant: str) -> dict[str, Any]:
+        if not identifiant.replace("-", "").replace("_", "").isalnum():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rapport inconnu : {identifiant}",
+            )
+        chemin = dossier_rapports / "runs" / f"{identifiant}.json"
+        if not chemin.is_file():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rapport inconnu : {identifiant}",
+            )
+        try:
+            return report.charger_rapport(chemin)
+        except (OSError, ValueError) as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Rapport illisible : {erreur}",
+            ) from erreur
+
+    @application.get("/metrics")
+    def lire_metriques() -> dict[str, Any]:
+        try:
+            return report.lire_metrics(dossier_rapports / "metrics.json")
+        except ValueError as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Metriques illisibles : {erreur}",
+            ) from erreur
 
     @application.post(
         "/runs",

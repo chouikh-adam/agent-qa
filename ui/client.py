@@ -86,3 +86,30 @@ def lire_run(base_url: str, identifiant: str) -> dict[str, Any]:
     if not isinstance(resultat, dict):
         raise ErreurClient("Objet JSON attendu depuis /runs/{id}")
     return resultat
+
+
+def rapports(base_url: str) -> list[dict[str, Any]]:
+    """Lit l'historique des rapports avec GET /rapports."""
+    resultat = _requete("GET", base_url.rstrip("/") + "/rapports")
+    if not isinstance(resultat, list):
+        raise ErreurClient("Liste de rapports attendue depuis /rapports")
+    return [item for item in resultat if isinstance(item, dict)]
+
+
+def rapport(base_url: str, identifiant: str) -> dict[str, Any]:
+    """Lit un rapport complet avec GET /rapports/{id}."""
+    identifiant_encode = urllib.parse.quote(identifiant, safe="")
+    resultat = _requete(
+        "GET", base_url.rstrip("/") + "/rapports/" + identifiant_encode
+    )
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /rapports/{id}")
+    return resultat
+
+
+def metriques(base_url: str) -> dict[str, Any]:
+    """Lit les metriques agregees avec GET /metrics."""
+    resultat = _requete("GET", base_url.rstrip("/") + "/metrics")
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /metrics")
+    return resultat

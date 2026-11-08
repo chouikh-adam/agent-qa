@@ -1,7 +1,9 @@
-"""Ecriture des rapports JSON et calcul des metriques TP2."""
+"""Ecriture des rapports JSON, Markdown et HTML et calcul des metriques."""
 from __future__ import annotations
 
+import html
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
@@ -40,19 +42,324 @@ def resume_resultats(resultats: list[ResultatScenario]) -> dict[str, int]:
     }
 
 
+def _nom_cible(rapport: dict[str, Any]) -> str:
+    cible = rapport.get("cible")
+    if isinstance(cible, dict) and cible.get("nom"):
+        return str(cible["nom"])
+    return "cible inconnue"
+
+
+def _verdict(rapport: dict[str, Any]) -> str:
+    resume = rapport.get("resume") or {}
+    return "conforme" if resume.get("anomalies", 0) == 0 else "anomalies"
+
+
+def _duree_totale_ms(rapport: dict[str, Any]) -> int:
+    total = 0
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        duree = resultat.get("duree_ms", 0)
+        if isinstance(duree, (int, float)):
+            total += int(duree)
+    return total
+
+
+def _lien_relatif(chemin_cible: str | Path, rapport_chemin: Path) -> str:
+    try:
+        relatif = os.path.relpath(Path(chemin_cible), rapport_chemin.parent)
+    except ValueError:
+        relatif = str(chemin_cible)
+    return Path(relatif).as_posix()
+
+
+def _anomalies_par_categorie(
+    rapport: dict[str, Any],
+) -> dict[str, list[tuple[str, str]]]:
+    groupes: dict[str, list[tuple[str, str]]] = {}
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        identifiant = str(resultat.get("id", "?"))
+        for anomalie in resultat.get("anomalies", []):
+            if not isinstance(anomalie, dict):
+                continue
+            categorie = str(anomalie.get("type", "inconnu"))
+            groupes.setdefault(categorie, []).append(
+                (identifiant, str(anomalie.get("message", "")))
+            )
+    return groupes
+
+
+def _avertissements(rapport: dict[str, Any]) -> list[tuple[str, str, str]]:
+    lignes: list[tuple[str, str, str]] = []
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        identifiant = str(resultat.get("id", "?"))
+        for avertissement in resultat.get("avertissements", []):
+            if not isinstance(avertissement, dict):
+                continue
+            lignes.append(
+                (
+                    identifiant,
+                    str(avertissement.get("type", "?")),
+                    str(avertissement.get("message", "")),
+                )
+            )
+    return lignes
+
+
+def _md(texte: Any) -> str:
+    return str(texte).replace("|", "\\|").replace("\n", " ")
+
+
+def _capture_md(capture: Any, rapport_chemin: Path) -> str:
+    if not capture:
+        return "-"
+    lien = _lien_relatif(str(capture), rapport_chemin)
+    return f"[capture]({lien})"
+
+
+def rendre_markdown(rapport: dict[str, Any], chemin: Path) -> str:
+    """Produit une synthese lisible du rapport, sans dependance externe."""
+    resume = rapport.get("resume") or {}
+    lignes = [
+        f"# Rapport agent-qa - {_nom_cible(rapport)}",
+        "",
+        f"- Genere le : {rapport.get('genere_le', '?')}",
+        f"- Verdict : **{_verdict(rapport)}**",
+        f"- Duree totale : {_duree_totale_ms(rapport)} ms",
+        "",
+        "## Resume",
+        "",
+        "| Indicateur | Valeur |",
+        "|---|---:|",
+        f"| Scenarios | {resume.get('total', 0)} |",
+        f"| Conformes | {resume.get('conformes', 0)} |",
+        f"| Anomalies | {resume.get('anomalies', 0)} |",
+        f"| Avertissements | {resume.get('avertissements', 0)} |",
+        "",
+        "## Scenarios",
+        "",
+        "| ID | Nom | Type | Verdict | Duree (ms) | Anomalies | Avertissements | Capture |",
+        "|---|---|---|---|---:|---:|---:|---|",
+    ]
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        verdict = "conforme" if resultat.get("conforme") else "anomalie"
+        lignes.append(
+            "| {id} | {nom} | {type} | {verdict} | {duree} | {anomalies} | "
+            "{avertissements} | {capture} |".format(
+                id=_md(resultat.get("id", "")),
+                nom=_md(resultat.get("nom", "")),
+                type=_md(resultat.get("type", "")),
+                verdict=verdict,
+                duree=resultat.get("duree_ms", 0),
+                anomalies=len(resultat.get("anomalies", [])),
+                avertissements=len(resultat.get("avertissements", [])),
+                capture=_capture_md(resultat.get("capture"), chemin),
+            )
+        )
+
+    groupes = _anomalies_par_categorie(rapport)
+    lignes.extend(["", "## Anomalies par categorie", ""])
+    if groupes:
+        lignes.extend(
+            [
+                "| Categorie | Nombre |",
+                "|---|---:|",
+                *[
+                    f"| {_md(categorie)} | {len(items)} |"
+                    for categorie, items in sorted(groupes.items())
+                ],
+                "",
+                "## Detail des anomalies",
+                "",
+            ]
+        )
+        for categorie, items in sorted(groupes.items()):
+            lignes.append(f"### {_md(categorie)} ({len(items)})")
+            lignes.append("")
+            lignes.extend(
+                f"- **{_md(identifiant)}** : {_md(message)}"
+                for identifiant, message in items
+            )
+            lignes.append("")
+    else:
+        lignes.append("Aucune anomalie.")
+
+    avertissements = _avertissements(rapport)
+    lignes.extend(["", "## Avertissements de repli", ""])
+    if avertissements:
+        lignes.extend(
+            f"- **{_md(identifiant)}** - {_md(type_avertissement)} : "
+            f"{_md(message)}"
+            for identifiant, type_avertissement, message in avertissements
+        )
+    else:
+        lignes.append("Aucun avertissement.")
+
+    fichiers = rapport.get("fichiers")
+    if isinstance(fichiers, dict) and fichiers:
+        lignes.extend(["", "## Fichiers", ""])
+        lignes.extend(
+            f"- {_md(nom)} : [{_lien_relatif(str(fichier), chemin)}]"
+            f"({_lien_relatif(str(fichier), chemin)})"
+            for nom, fichier in sorted(fichiers.items())
+        )
+    return "\n".join(lignes) + "\n"
+
+
+def _html_texte(valeur: Any) -> str:
+    return html.escape(str(valeur), quote=True)
+
+
+def _html_capture(capture: Any, rapport_chemin: Path) -> str:
+    if not capture:
+        return "-"
+    lien = _lien_relatif(str(capture), rapport_chemin)
+    return (
+        f'<a href="{_html_texte(lien)}">'
+        f"{_html_texte(Path(str(capture)).name)}</a>"
+    )
+
+
+def rendre_html(rapport: dict[str, Any], chemin: Path) -> str:
+    """Produit un rapport HTML autonome, avec styles integres."""
+    resume = rapport.get("resume") or {}
+    verdict = _verdict(rapport)
+    classes_verdict = "ok" if verdict == "conforme" else "ko"
+    lignes_scenarios: list[str] = []
+    for resultat in rapport.get("resultats", []):
+        if not isinstance(resultat, dict):
+            continue
+        est_conforme = bool(resultat.get("conforme"))
+        lignes_scenarios.append(
+            "<tr>"
+            f"<td>{_html_texte(resultat.get('id', ''))}</td>"
+            f"<td>{_html_texte(resultat.get('nom', ''))}</td>"
+            f"<td>{_html_texte(resultat.get('type', ''))}</td>"
+            f'<td class="{"ok" if est_conforme else "ko"}">'
+            f"{'conforme' if est_conforme else 'anomalie'}</td>"
+            f"<td>{_html_texte(resultat.get('duree_ms', 0))}</td>"
+            f"<td>{len(resultat.get('anomalies', []))}</td>"
+            f"<td>{len(resultat.get('avertissements', []))}</td>"
+            f"<td>{_html_capture(resultat.get('capture'), chemin)}</td>"
+            "</tr>"
+        )
+    groupes = _anomalies_par_categorie(rapport)
+    lignes_categories = "".join(
+        f"<tr><td>{_html_texte(categorie)}</td><td>{len(items)}</td></tr>"
+        for categorie, items in sorted(groupes.items())
+    )
+    details_anomalies = "".join(
+        f"<h3>{_html_texte(categorie)} ({len(items)})</h3><ul>"
+        + "".join(
+            f"<li><strong>{_html_texte(identifiant)}</strong> : "
+            f"{_html_texte(message)}</li>"
+            for identifiant, message in items
+        )
+        + "</ul>"
+        for categorie, items in sorted(groupes.items())
+    )
+    avertissements = _avertissements(rapport)
+    details_avertissements = (
+        "<ul>"
+        + "".join(
+            f"<li><strong>{_html_texte(identifiant)}</strong> - "
+            f"{_html_texte(type_avertissement)} : {_html_texte(message)}</li>"
+            for identifiant, type_avertissement, message in avertissements
+        )
+        + "</ul>"
+        if avertissements
+        else "<p>Aucun avertissement.</p>"
+    )
+    fichiers = rapport.get("fichiers")
+    details_fichiers = ""
+    if isinstance(fichiers, dict) and fichiers:
+        details_fichiers = (
+            "<h2>Fichiers</h2><ul>"
+            + "".join(
+                f'<li>{_html_texte(nom)} : '
+                f'<a href="{_html_texte(_lien_relatif(str(fichier), chemin))}">'
+                f"{_html_texte(_lien_relatif(str(fichier), chemin))}</a></li>"
+                for nom, fichier in sorted(fichiers.items())
+            )
+            + "</ul>"
+        )
+    return f"""<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport agent-qa - {_html_texte(_nom_cible(rapport))}</title>
+<style>
+body {{ font-family: system-ui, sans-serif; margin: 2rem; color: #1f2937; }}
+h1, h2 {{ color: #111827; }}
+table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; }}
+th, td {{ border: 1px solid #d1d5db; padding: .45rem .6rem; text-align: left; }}
+th {{ background: #f3f4f6; }}
+.ok {{ color: #166534; font-weight: 600; }}
+.ko {{ color: #991b1b; font-weight: 600; }}
+.resume {{ display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)); gap: .8rem; }}
+.carte {{ border: 1px solid #d1d5db; border-radius: .4rem; padding: .8rem; }}
+.carte strong {{ display: block; font-size: 1.5rem; }}
+</style>
+</head>
+<body>
+<h1>Rapport agent-qa - {_html_texte(_nom_cible(rapport))}</h1>
+<p>Genere le {_html_texte(rapport.get('genere_le', '?'))} - verdict
+<strong class="{classes_verdict}">{_html_texte(verdict)}</strong> - duree totale
+{_duree_totale_ms(rapport)} ms</p>
+<div class="resume">
+<div class="carte">Scenarios<strong>{resume.get('total', 0)}</strong></div>
+<div class="carte">Conformes<strong>{resume.get('conformes', 0)}</strong></div>
+<div class="carte">Anomalies<strong>{resume.get('anomalies', 0)}</strong></div>
+<div class="carte">Avertissements<strong>{resume.get('avertissements', 0)}</strong></div>
+</div>
+<h2>Scenarios</h2>
+<table>
+<thead><tr><th>ID</th><th>Nom</th><th>Type</th><th>Verdict</th><th>Duree (ms)</th>
+<th>Anomalies</th><th>Avertissements</th><th>Capture</th></tr></thead>
+<tbody>{''.join(lignes_scenarios)}</tbody>
+</table>
+<h2>Anomalies par categorie</h2>
+<table><thead><tr><th>Categorie</th><th>Nombre</th></tr></thead>
+<tbody>{lignes_categories or '<tr><td colspan="2">Aucune anomalie.</td></tr>'}</tbody>
+</table>
+{details_anomalies or '<p>Aucune anomalie.</p>'}
+<h2>Avertissements de repli</h2>
+{details_avertissements}
+{details_fichiers}
+</body>
+</html>
+"""
+
+
 def ecrire_rapport(
     resultats: list[ResultatScenario],
     chemin: Path,
     cible: Cible | None = None,
     metadonnees: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Ecrit un rapport JSON et renvoie son contenu."""
+    """Ecrit le rapport en JSON, Markdown et HTML, puis renvoie son contenu."""
+    chemin_markdown = chemin.with_suffix(".md")
+    chemin_html = chemin.with_suffix(".html")
     rapport: dict[str, Any] = {
         "genere_le": maintenant_iso(),
         "cible": _cible_vers_dict(cible),
+        "verdict": "",
         "resume": resume_resultats(resultats),
         "resultats": [resultat.vers_dict() for resultat in resultats],
+        "fichiers": {
+            "json": str(chemin),
+            "markdown": str(chemin_markdown),
+            "html": str(chemin_html),
+        },
     }
+    rapport["verdict"] = _verdict(rapport)
     if metadonnees:
         rapport["metadonnees"] = metadonnees
     chemin.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +367,10 @@ def ecrire_rapport(
         json.dumps(rapport, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    chemin_markdown.write_text(
+        rendre_markdown(rapport, chemin_markdown), encoding="utf-8"
+    )
+    chemin_html.write_text(rendre_html(rapport, chemin_html), encoding="utf-8")
     return rapport
 
 

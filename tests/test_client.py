@@ -107,3 +107,28 @@ def test_objet_json_attendu(monkeypatch: pytest.MonkeyPatch) -> None:
     _installer(monkeypatch, _Reponse(b'["liste"]'))
     with pytest.raises(client.ErreurClient, match="Objet JSON attendu"):
         client.sante("http://api.test")
+
+
+def test_rapports_lit_la_liste(monkeypatch: pytest.MonkeyPatch) -> None:
+    appels = _installer(
+        monkeypatch,
+        _Reponse(b'[{"id":"run-0001"}, "valeur ignoree"]'),
+    )
+    resultat = client.rapports("http://api.test/")
+    assert resultat == [{"id": "run-0001"}]
+    assert appels[0].full_url == "http://api.test/rapports"  # type: ignore[attr-defined]
+    assert appels[0].get_method() == "GET"  # type: ignore[attr-defined]
+
+
+def test_rapport_encode_l_identifiant(monkeypatch: pytest.MonkeyPatch) -> None:
+    appels = _installer(monkeypatch, _Reponse(b'{"id":"run/1"}'))
+    resultat = client.rapport("http://api.test", "run/1")
+    assert resultat["id"] == "run/1"
+    assert appels[0].full_url == "http://api.test/rapports/run%2F1"  # type: ignore[attr-defined]
+
+
+def test_metriques_lit_l_objet(monkeypatch: pytest.MonkeyPatch) -> None:
+    appels = _installer(monkeypatch, _Reponse(b'{"runs":[]}'))
+    resultat = client.metriques("http://api.test")
+    assert resultat == {"runs": []}
+    assert appels[0].full_url == "http://api.test/metrics"  # type: ignore[attr-defined]

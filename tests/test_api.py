@@ -1,11 +1,12 @@
-﻿"""Tests de l'API FastAPI avec injection d'une cible et d'un executeur de test."""
+"""Tests de l'API FastAPI avec injection d'une cible et d'un executeur de test."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from agent import checks, config
+from agent import checks, config, report
 from agent.runner import ResultatScenario
 from agent.targets import Cible
 from api.main import creer_app
@@ -107,6 +108,9 @@ def test_lancement_et_rapport_en_memoire(tmp_path: Path) -> None:
     assert corps["erreur"] is None
     assert corps["rapport"]["resultats"][0]["id"] == "S1"
     assert (tmp_path / "runs" / f"{identifiant}.json").is_file()
+    assert (tmp_path / "runs" / f"{identifiant}.md").is_file()
+    assert (tmp_path / "runs" / f"{identifiant}.html").is_file()
+
 
 
 def test_scenario_inconnu_refuse_en_422(tmp_path: Path) -> None:
@@ -181,3 +185,44 @@ def test_resultat_avec_anomalie_reste_serialisable(tmp_path: Path) -> None:
     assert resultat["conforme"] is False
     assert resultat["anomalies"][0]["type"] == checks.ERREUR_HTTP
 
+
+def test_historique_rapports_et_metriques(tmp_path: Path) -> None:
+    cible = _cible(tmp_path)
+    chemin = tmp_path / "runs" / "run-0001.json"
+    report.ecrire_rapport(
+        [_resultat({"id": "S1", "nom": "Sante", "type": "api"})],
+        chemin,
+        cible=cible,
+    )
+    metrics = {
+        "seuils": {"detection": 0.9, "faux_positifs": 0.1},
+        "runs": [
+            {
+                "numero": 1,
+                "detections": 2,
+                "total_pannes": 2,
+                "faux_positifs": 0,
+                "total_scenarios_sains": 6,
+                "duree_totale_ms": 120,
+                "p95_ms": 80,
+            }
+        ],
+        "resume": {"nombre_runs": 1},
+    }
+    (tmp_path / "metrics.json").write_text(
+        json.dumps(metrics), encoding="utf-8"
+    )
+    app = creer_app({"cible-test": cible}, reports_dir=tmp_path)
+    with TestClient(app) as client:
+        liste = client.get("/rapports")
+        detail = client.get("/rapports/run-0001")
+        inconnu = client.get("/rapports/run.0001")
+        metriques = client.get("/metrics")
+    assert liste.status_code == 200
+    assert liste.json()[0]["id"] == "run-0001"
+    assert liste.json()[0]["verdict"] == "conforme"
+    assert detail.status_code == 200
+    assert detail.json()["fichiers"]["markdown"].endswith("run-0001.md")
+    assert inconnu.status_code == 404
+    assert metriques.status_code == 200
+    assert metriques.json()["runs"][0]["p95_ms"] == 80

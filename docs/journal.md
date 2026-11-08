@@ -1166,6 +1166,43 @@ Success: no issues found in 17 source files
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+### P5 - Rapports Markdown/HTML, historique et métriques
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_report.py tests\test_api.py tests\test_client.py tests\test_interface.py -q
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+```
+
+**Attendu** : chaque rapport produit un JSON, un Markdown et un HTML cohérents ; l'API expose
+l'historique et les métriques ; l'interface Streamlit permet de consulter les rapports passés
+et les métriques agrégées sans relancer l'agent.
+
+**Obtenu** :
+
+```text
+31 passed, 1 warning in 3.71s
+
+171 passed, 2 skipped, 1 warning in 56.93s
+All checks passed!
+Success: no issues found in 23 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** `ecrire_rapport` ajoute désormais les chemins `json`,
+> `markdown` et `html` au rapport, calcule un verdict global et lie les captures en chemins
+> relatifs. Les anomalies sont regroupées par catégorie et les avertissements de repli sont
+> affichés séparément. Le HTML échappe les textes issus des scénarios. L'API expose
+> `GET /rapports`, `GET /rapports/{id}` et `GET /metrics` ; l'interface affiche l'historique,
+> le détail d'un rapport et les métriques. Les tests utilisent des dossiers temporaires et
+> n'ajoutent aucune valeur aux métriques officielles.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

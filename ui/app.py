@@ -55,6 +55,119 @@ def resume_rapport(rapport: dict[str, Any]) -> dict[str, int]:
     }
 
 
+def lignes_historique(rapports: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    lignes: list[dict[str, Any]] = []
+    for item in rapports:
+        if not isinstance(item, dict):
+            continue
+        resume = item.get("resume")
+        if not isinstance(resume, dict):
+            resume = {}
+        lignes.append(
+            {
+                "Rapport": item.get("id", ""),
+                "Cible": item.get("cible", ""),
+                "Genere le": item.get("genere_le", ""),
+                "Verdict": item.get("verdict", ""),
+                "Scenarios": resume.get("total", 0),
+                "Conformes": resume.get("conformes", 0),
+                "Anomalies": resume.get("anomalies", 0),
+                "Avertissements": resume.get("avertissements", 0),
+            }
+        )
+    return lignes
+
+
+def lignes_metriques(metriques: dict[str, Any]) -> list[dict[str, Any]]:
+    lignes: list[dict[str, Any]] = []
+    runs = metriques.get("runs", [])
+    if not isinstance(runs, list):
+        return lignes
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        lignes.append(
+            {
+                "Run": run.get("numero", ""),
+                "Detections": run.get("detections", 0),
+                "Pannes": run.get("total_pannes", 0),
+                "Faux positifs": run.get("faux_positifs", 0),
+                "Controles sains": run.get("total_scenarios_sains", 0),
+                "Duree totale (ms)": run.get("duree_totale_ms", 0),
+                "P95 (ms)": run.get("p95_ms", 0),
+            }
+        )
+    return lignes
+
+
+def _afficher_historique(api_url: str) -> None:
+    try:
+        liste = client.rapports(api_url)
+    except client.ErreurClient as erreur:
+        st.warning(str(erreur))
+        return
+    if not liste:
+        st.info("Aucun rapport enregistre pour le moment.")
+        return
+    st.dataframe(lignes_historique(liste), width="stretch", hide_index=True)
+    identifiants = [
+        str(item.get("id"))
+        for item in liste
+        if isinstance(item, dict) and item.get("id")
+    ]
+    if not identifiants:
+        return
+    choix = st.selectbox("Consulter un rapport", identifiants)
+    try:
+        rapport = client.rapport(api_url, choix)
+    except client.ErreurClient as erreur:
+        st.error(str(erreur))
+        return
+    resume = resume_rapport(rapport)
+    colonnes = st.columns(3)
+    colonnes[0].metric("Scenarios", resume["total"])
+    colonnes[1].metric("Conformes", resume["conformes"])
+    colonnes[2].metric("Anomalies", resume["anomalies"])
+    lignes = lignes_resultats(rapport)
+    if lignes:
+        st.dataframe(lignes, width="stretch", hide_index=True)
+    fichiers = rapport.get("fichiers")
+    if isinstance(fichiers, dict):
+        st.caption(
+            "Fichiers : "
+            + ", ".join(Path(str(chemin)).name for chemin in fichiers.values())
+        )
+
+
+def _afficher_metriques(api_url: str) -> None:
+    try:
+        metriques = client.metriques(api_url)
+    except client.ErreurClient as erreur:
+        st.warning(str(erreur))
+        return
+    if not metriques:
+        st.info("Aucune metrique agregee disponible.")
+        return
+    resume = metriques.get("resume")
+    runs = lignes_metriques(metriques)
+    if isinstance(resume, dict):
+        colonnes = st.columns(4)
+        colonnes[0].metric("Runs", resume.get("nombre_runs", 0))
+        colonnes[1].metric(
+            "Detection mediane", resume.get("taux_detection_mediane", 0)
+        )
+        colonnes[2].metric(
+            "Faux positifs mediane", resume.get("taux_faux_positifs_mediane", 0)
+        )
+        colonnes[3].metric(
+            "Duree mediane (ms)", resume.get("duree_totale_ms_mediane", 0)
+        )
+    if runs:
+        st.dataframe(runs, width="stretch", hide_index=True)
+    else:
+        st.info("Aucun run agrege dans les metriques.")
+
+
 def message_api_injoignable(api_url: str, erreur: Exception) -> str:
     return (
         f"L'API de l'agent n'est pas joignable sur {api_url}. "
@@ -148,6 +261,11 @@ def main() -> None:
         return
 
     _afficher_sante(etat_api, api_url)
+    with st.expander("Historique des rapports"):
+        _afficher_historique(api_url)
+    with st.expander("Metriques agregees"):
+        _afficher_metriques(api_url)
+    st.divider()
     noms_cibles = etat_api.get("cibles", [])
     if not noms_cibles:
         st.warning("Aucune cible autorisee par l'API.")
