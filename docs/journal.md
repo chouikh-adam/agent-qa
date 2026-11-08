@@ -1047,6 +1047,47 @@ v0.6.0
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
+## Projet 13 : agent QA générique
+
+### P2 - Données Allociné téléchargées à l'exécution
+
+```powershell
+.venv\Scripts\python scripts\telecharger_donnees.py --force --taille 500 --graine 42
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent
+```
+
+**Attendu** : télécharger le parquet officiel avec vérification SHA256, tirer un échantillon
+aléatoire équilibré à l'exécution, enregistrer les métadonnées du run et supprimer l'usage du
+CSV figé pour les métriques officielles.
+
+**Obtenu** :
+
+```text
+source : https://huggingface.co/datasets/tblard/allocine/resolve/main/allocine/test-00000-of-00001.parquet
+statut HTTP : 200
+cache : data/cache/allocine_test.parquet (7580549 octets)
+SHA256 : 0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88
+echantillon : 500 avis, graine 42
+
+148 passed, 2 skipped, 1 warning in 52.64s
+All checks passed!
+Success: no issues found in 16 source files
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le CSV `data/allocine_test_500.csv` est supprimé du dépôt.
+> `agent/donnees.py` télécharge le parquet dans `data/cache/` (ignoré), vérifie la taille et
+> le SHA256, tire l'échantillon avec la graine demandée et conserve les métadonnées. Chaque
+> rapport enregistre la date et l'heure, l'URL réelle, le code HTTP, la graine, le SHA256 et
+> les versions Playwright/Chromium. La version exposée par la cible est lue sur `/health`.
+
+Capture : non applicable pour ce contrôle en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

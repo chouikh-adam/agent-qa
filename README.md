@@ -33,9 +33,11 @@ Si Chromium 1234 est déjà présent dans `%LOCALAPPDATA%\ms-playwright`, la com
 `playwright install chromium` ne télécharge rien. Le smoke test lance lui-même `uvicorn` et
 `streamlit` depuis le `.venv` de `sentiment-app`, puis arrête les deux processus.
 
-Le téléchargement Allociné écrit le parquet complet dans `data/cache/` (ignoré par Git) et
-l'échantillon versionné `data/allocine_test_500.csv`. La provenance, la licence MIT, la
-taille et les empreintes SHA256 sont documentées dans [`data/SOURCES.md`](data/SOURCES.md).
+Le téléchargement Allociné écrit le parquet complet dans `data/cache/` (ignoré par Git).
+L'échantillon officiel est tiré à l'exécution (500 avis, graine `42` par défaut) et chaque
+run enregistre l'URL, le code HTTP, la graine, les versions Playwright/Chromium et le SHA256.
+La provenance, la licence MIT et les empreintes sont documentées dans
+[`data/SOURCES.md`](data/SOURCES.md).
 
 ## Structure
 
@@ -55,7 +57,7 @@ agent-qa/
 ├─ ui/                     # interface Streamlit (TP5)
 ├─ scenarios/              # six scénarios JSON S1 à S6
 ├─ data/
-│  ├─ allocine_test_500.csv
+│  ├─ cache/                # parquet Allociné téléchargé, ignoré par Git
 │  ├─ SOURCES.md
 │  └─ verite_terrain.json  # 17 défauts et 5 contrôles
 ├─ tests/                  # tests unitaires, données, réseau et smoke
@@ -89,7 +91,7 @@ agent-qa/
 | Distribution API observée | `390 INDETERMINE`, `87 POSITIVE`, `23 NEGATIVE` |
 | Contrat UI Allociné | premier avis accepté, verdict `INDETERMINE`, confiance `55 %` |
 | Capture UI Allociné | `docs/captures/tp2-allocs-ui.png` (55 339 octets) |
-| Échantillon Allociné | 500 avis, 250/250, SHA256 `59204588…BD9E9FA` |
+| Échantillon Allociné | 500 avis tirés à l'exécution, graine `42` par défaut, parquet SHA256 `0E313C31…B1E5BE5A88` |
 
 Les trois runs finaux ont tous les mêmes verdicts : `17/17` défauts détectés, `0/5` faux
 positif. Le détail complet est dans [`docs/tp2-evaluation.md`](docs/tp2-evaluation.md) et
@@ -99,7 +101,7 @@ positif. Le détail complet est dans [`docs/tp2-evaluation.md`](docs/tp2-evaluat
 
 ```powershell
 .venv\Scripts\python scripts\telecharger_donnees.py
-.venv\Scripts\python scripts\evaluer_agent.py
+.venv\Scripts\python scripts\evaluer_agent.py --graine 42 --taille 500
 ```
 
 Le script lance `sentiment-app` sur des ports libres, exécute trois évaluations complètes,
@@ -214,7 +216,7 @@ Le livrable est dans `C:\Users\user\Desktop\livrable-agent-qa\` et l'archive
 
 ## Données et limites
 
-- L'échantillon Allociné est équilibré et déterministe (graine `20261106`) ; il sert
+- L'échantillon Allociné est tiré à l'exécution (500 avis, graine `42` par défaut) ; il sert
   uniquement à vérifier que l'API accepte 500 entrées réelles et respecte son contrat.
 - Les labels Allociné ne servent pas de vérité terrain : aucune exactitude, précision, rappel
   ou F1 n'est revendiqué pour le modèle de démonstration.

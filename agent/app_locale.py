@@ -71,6 +71,7 @@ def evaluer_contrat_api(
     api_url: str,
     avis: list[dict[str, str]],
     seuil: float = SEUIL_ABSTENTION,
+    source: str = "echantillon Allocine a l'execution",
 ) -> ResultatScenario:
     debut = time.perf_counter()
     labels: Counter[str] = Counter()
@@ -120,7 +121,7 @@ def evaluer_contrat_api(
         duree_ms=duree_ms,
         details={
             "teste": True,
-            "source": "data/allocine_test_500.csv",
+            "source": source,
             "total": len(avis),
             "valides": len(avis) - len(invalides),
             "invalides": len(invalides),
@@ -143,10 +144,11 @@ def evaluer_contrat_ui(
     ui_url: str,
     avis: dict[str, str],
     capture_path: Path | None = None,
+    source: str = "echantillon Allocine a l'execution",
 ) -> ResultatScenario:
     debut = time.perf_counter()
     anomalies: list[checks.Anomalie] = []
-    details: dict[str, Any] = {"teste": True, "source": "data/allocine_test_500.csv"}
+    details: dict[str, Any] = {"teste": True, "source": source}
     try:
         with Navigateur() as navigateur:
             page = navigateur.page

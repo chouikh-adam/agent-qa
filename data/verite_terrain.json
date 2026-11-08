@@ -12,6 +12,17 @@
       "depot": "https://github.com/saucelabs/the-internet",
       "commit": "4c99244dfbfb89adc39ff01301784e5e92c709bb",
       "licences": ["Apache-2.0", "MIT"]
+    },
+    "allocine": {
+      "page": "https://huggingface.co/datasets/tblard/allocine",
+      "fichier": "https://huggingface.co/datasets/tblard/allocine/resolve/main/allocine/test-00000-of-00001.parquet",
+      "sha256": "0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88",
+      "graine_defaut": 42
+    },
+    "sentiment_app": {
+      "api": "api/main.py:58-79",
+      "ui": "ui/app.py:28-30",
+      "donnees": "data/SOURCES.md"
     }
   },
   "defauts": [
@@ -187,6 +198,7 @@
       "titre": "Deux images cassées sur Broken Images",
       "fichier": "views/broken_images.erb",
       "lignes": "10-12",
+      "url": "https://the-internet.herokuapp.com/broken_images",
       "attendu": "Les images de la page se chargent ou sont signalées comme cassées.",
       "detection": "Au moins une image a naturalWidth égal à zéro.",
       "scenario": "I1"
@@ -198,6 +210,7 @@
       "titre": "Requête lente sur /slow_external",
       "fichier": "views/slow.erb",
       "lignes": "1-7",
+      "url": "https://the-internet.herokuapp.com/slow_external",
       "attendu": "La page répond sans délai artificiel.",
       "detection": "La requête dure au moins 20 secondes ou renvoie un statut supérieur ou égal à 500.",
       "scenario": "I2"
@@ -209,6 +222,8 @@
       "cible": "sauce_demo",
       "utilisateur": "standard_user",
       "titre": "Inventaire et tri sains",
+      "url": "https://www.saucedemo.com/inventory.html",
+      "source": "src/pages/Inventory.jsx:47-50",
       "attendu": "Six produits, images non cassées, tri Z-A effectif, ajout du produit Bike Light effectif.",
       "scenario": "S1"
     },
@@ -217,6 +232,8 @@
       "cible": "sauce_demo",
       "utilisateur": "standard_user",
       "titre": "Panier et formulaire checkout sains",
+      "url": "https://www.saucedemo.com/cart.html",
+      "source": "src/pages/Cart.jsx:15-17",
       "attendu": "Article présent, bouton checkout normal, prénom et nom conservés, sous-total 9,99 $.",
       "scenario": "S2"
     },
@@ -225,6 +242,7 @@
       "cible": "the_internet",
       "utilisateur": "anonyme",
       "titre": "Accueil sain",
+      "url": "https://the-internet.herokuapp.com/",
       "attendu": "Statut 200, titre The Internet et message d'accueil présents.",
       "scenario": "I0"
     },
@@ -233,6 +251,8 @@
       "cible": "sentiment_app",
       "utilisateur": "anonyme",
       "titre": "Contrat API sur 500 avis Allociné",
+      "source": "api/main.py:58-79",
+      "url": "echantillon Allocine a l'execution, data/SOURCES.md",
       "attendu": "500 réponses valides, label autorisé, score dans [0, 1], abstention cohérente avec le seuil 0,60.",
       "scenario": "A1"
     },
@@ -241,6 +261,8 @@
       "cible": "sentiment_app",
       "utilisateur": "anonyme",
       "titre": "Contrat UI sur un avis Allociné",
+      "source": "ui/app.py:28-30",
+      "url": "echantillon Allocine a l'execution, data/SOURCES.md",
       "attendu": "Un avis réel est accepté, un verdict autorisé et une confiance cohérente sont affichés.",
       "scenario": "A2"
     }

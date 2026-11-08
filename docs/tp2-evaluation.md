@@ -33,15 +33,16 @@ les tests unitaires. Ils ne produisent plus les métriques officielles.
 | Fichier source | split `test`, parquet de 20 000 avis |
 | Taille du parquet | 7 580 549 octets |
 | SHA256 du parquet | `0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88` |
-| Échantillon versionné | `data/allocine_test_500.csv` |
-| Taille de l'échantillon | 287 399 octets |
-| SHA256 de l'échantillon | `59204588A2674B949BBA81CA7923100DFD6B5BE68139DD66119D1AC22BD9E9FA` |
+| Échantillon officiel | tirage aléatoire à l'exécution, aucun CSV figé |
+| Taille de l'échantillon | 500 avis par défaut |
 | Composition | 500 avis, 250 négatifs et 250 positifs |
-| Graine | `20261106`, tirage stratifié déterministe |
+| Graine | `42` par défaut, enregistrée dans chaque rapport |
 | Longueur maximale | 2 000 caractères, la limite de l'API |
 
-Le parquet complet est conservé dans `data/cache/`, ignoré par Git. La provenance complète,
-les commits des sites et les citations sont dans `data/SOURCES.md`.
+Le parquet complet est téléchargé à l'exécution dans `data/cache/`, ignoré par Git. Chaque
+run enregistre la date et l'heure, l'URL réelle, le code HTTP, le SHA256, la graine et les
+versions Playwright/Chromium. La provenance complète, les commits des sites et les citations
+sont dans `data/SOURCES.md`.
 
 Les labels Allociné ne sont pas utilisés comme vérité terrain pour calculer une exactitude :
 le modèle de démonstration n'a pas été entraîné sur ce jeu et aucune prétention de performance
@@ -93,12 +94,13 @@ Les sources officielles consultées sont Sauce Demo au commit
 
 ```powershell
 .venv\Scripts\python scripts\telecharger_donnees.py
-.venv\Scripts\python scripts\evaluer_agent.py
+.venv\Scripts\python scripts\evaluer_agent.py --graine 42 --taille 500
 ```
 
 Le script :
 
-1. vérifie la présence de `data/allocine_test_500.csv` ;
+1. télécharge le parquet Allociné dans `data/cache/` ou réutilise le cache, puis tire
+   l'échantillon avec la graine demandée ;
 2. lance l'API et Streamlit de `sentiment-app` sur deux ports libres ;
 3. exécute trois évaluations complètes consécutives ;
 4. exécute les 17 défauts et les 3 contrôles externes avec Playwright ;
