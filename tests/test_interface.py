@@ -154,3 +154,70 @@ def test_lignes_metriques() -> None:
     ]
     assert app.lignes_metriques({}) == []
     assert app.lignes_metriques({"runs": "invalide"}) == []
+
+def test_resume_et_lignes_exploration() -> None:
+    rapport = {
+        "resume": {
+            "pages_visitees": 2,
+            "pages_refusees_robots": 1,
+            "pages_non_explorees": 3,
+            "anomalies": 4,
+        },
+        "pages": [
+            {
+                "url": "https://exemple.test/",
+                "profondeur": 0,
+                "statut": 200,
+                "titre": "Accueil",
+                "duree_ms": 12,
+                "anomalies": [{"type": "lenteur", "message": "lent"}],
+                "capture": "reports/explo/explo-0001/captures/page-001.png",
+            },
+            {
+                "url": "https://exemple.test/a",
+                "profondeur": 1,
+                "statut": 404,
+                "titre": "",
+                "duree_ms": 3,
+                "anomalies": [],
+                "capture": None,
+            },
+            "valeur ignoree",
+        ],
+    }
+    assert app.resume_exploration(rapport) == {
+        "pages": 2,
+        "refusees": 1,
+        "non_explorees": 3,
+        "anomalies": 4,
+    }
+    assert app.lignes_pages_exploration(rapport) == [
+        {
+            "URL": "https://exemple.test/",
+            "Profondeur": 0,
+            "Statut": 200,
+            "Titre": "Accueil",
+            "Duree (ms)": 12,
+            "Anomalies": 1,
+            "Capture": "page-001.png",
+        },
+        {
+            "URL": "https://exemple.test/a",
+            "Profondeur": 1,
+            "Statut": 404,
+            "Titre": "",
+            "Duree (ms)": 3,
+            "Anomalies": 0,
+            "Capture": "",
+        },
+    ]
+
+
+def test_resume_exploration_vide() -> None:
+    assert app.resume_exploration({}) == {
+        "pages": 0,
+        "refusees": 0,
+        "non_explorees": 0,
+        "anomalies": 0,
+    }
+    assert app.lignes_pages_exploration({}) == []

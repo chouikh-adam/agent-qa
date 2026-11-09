@@ -88,6 +88,39 @@ def lire_run(base_url: str, identifiant: str) -> dict[str, Any]:
     return resultat
 
 
+def lancer_exploration(
+    base_url: str,
+    url: str,
+    profondeur: int = 2,
+    max_pages: int = 20,
+    timeout_ms: int = 30000,
+    captures: bool = True,
+) -> dict[str, Any]:
+    """Cree une exploration avec POST /explorations."""
+    charge = {
+        "url": url,
+        "profondeur": profondeur,
+        "max_pages": max_pages,
+        "timeout_ms": timeout_ms,
+        "captures": captures,
+    }
+    resultat = _requete("POST", base_url.rstrip("/") + "/explorations", charge)
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /explorations")
+    return resultat
+
+
+def lire_exploration(base_url: str, identifiant: str) -> dict[str, Any]:
+    """Lit l'etat d'une exploration avec GET /explorations/{id}."""
+    identifiant_encode = urllib.parse.quote(identifiant, safe="")
+    resultat = _requete(
+        "GET", base_url.rstrip("/") + "/explorations/" + identifiant_encode
+    )
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /explorations/{id}")
+    return resultat
+
+
 def rapports(base_url: str) -> list[dict[str, Any]]:
     """Lit l'historique des rapports avec GET /rapports."""
     resultat = _requete("GET", base_url.rstrip("/") + "/rapports")

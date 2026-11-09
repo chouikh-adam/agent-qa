@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from agent import cli, runner
+from agent import cli, explorateur, runner
 
 
 def _scenario() -> dict[str, Any]:
@@ -30,7 +30,7 @@ def _ecrire_scenario(dossier: Path) -> None:
 
 def test_version_affiche_la_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["version"]) == 0
-    assert capsys.readouterr().out.strip() == "agent-qa 1.0.0"
+    assert capsys.readouterr().out.strip() == "agent-qa 1.1.0"
 
 
 def test_run_ecrit_le_rapport(
@@ -116,3 +116,86 @@ def test_serve_appelle_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:
         "port": 9999,
         "reload": False,
     }
+
+def test_explorer_ecrit_le_rapport(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    appels: dict[str, Any] = {}
+
+    def faux_explorer(
+        url: str, options: explorateur.OptionsExploration
+    ) -> explorateur.ResultatExploration:
+        appels["url"] = url
+        appels["options"] = options
+        return explorateur.ResultatExploration(
+            url_depart=url,
+            domaine="exemple.test",
+            preuve=explorateur.PreuvePropriete("exemple.test", "liste_blanche"),
+            options=options,
+            demarre_le="2026-11-08T12:00:00+00:00",
+            duree_ms=25,
+        )
+
+    monkeypatch.setattr(cli.explorateur, "explorer", faux_explorer)
+    sortie = tmp_path / "explo"
+    code = cli.main(
+        [
+            "explorer",
+            "https://exemple.test/",
+            "--profondeur",
+            "1",
+            "--max-pages",
+            "3",
+            "--delai",
+            "0",
+            "--sortie",
+            str(sortie),
+        ]
+    )
+    assert code == 0
+    options = appels["options"]
+    assert appels["url"] == "https://exemple.test/"
+    assert options.profondeur == 1
+    assert options.max_pages == 3
+    assert options.delai_s == 0
+    assert options.captures_dir == sortie / "captures"
+    assert (sortie / "exploration.json").is_file()
+    assert (sortie / "exploration.md").is_file()
+    assert (sortie / "exploration.html").is_file()
+    assert "Exploration : 0 page(s)" in capsys.readouterr().out
+
+
+def test_explorer_refuse_une_erreur_lisible(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def faux_explorer(*_: Any, **__: Any) -> explorateur.ResultatExploration:
+        raise explorateur.ProprieteNonVerifiee("exemple.test")
+
+    monkeypatch.setattr(cli.explorateur, "explorer", faux_explorer)
+    code = cli.main(
+        [
+            "explorer",
+            "https://exemple.test/",
+            "--sortie",
+            str(tmp_path / "explo"),
+        ]
+    )
+    assert code == 2
+    assert "propriete non verifiee" in capsys.readouterr().err
+
+
+def test_jeton_affiche_et_reutilise_le_jeton(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("AGENT_QA_JETONS_FILE", str(tmp_path / "jetons.json"))
+    assert cli.main(["jeton", "exemple.test"]) == 0
+    premier = capsys.readouterr().out.strip()
+    assert cli.main(["jeton", "https://exemple.test:8443/"]) == 0
+    assert capsys.readouterr().out.strip() == premier
+    assert premier

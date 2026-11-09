@@ -132,3 +132,39 @@ def test_metriques_lit_l_objet(monkeypatch: pytest.MonkeyPatch) -> None:
     resultat = client.metriques("http://api.test")
     assert resultat == {"runs": []}
     assert appels[0].full_url == "http://api.test/metrics"  # type: ignore[attr-defined]
+
+def test_lancer_exploration_envoie_les_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    appels = _installer(
+        monkeypatch,
+        _Reponse(b'{"id":"explo-0001","statut":"en_attente"}', status=202),
+    )
+    resultat = client.lancer_exploration(
+        "http://api.test",
+        "https://exemple.test/",
+        profondeur=1,
+        max_pages=4,
+        timeout_ms=5000,
+        captures=False,
+    )
+    assert resultat["id"] == "explo-0001"
+    requete = appels[0]
+    assert requete.full_url == "http://api.test/explorations"  # type: ignore[attr-defined]
+    assert requete.get_method() == "POST"  # type: ignore[attr-defined]
+    assert json.loads(requete.data) == {  # type: ignore[attr-defined]
+        "url": "https://exemple.test/",
+        "profondeur": 1,
+        "max_pages": 4,
+        "timeout_ms": 5000,
+        "captures": False,
+    }
+
+
+def test_lire_exploration_encode_l_identifiant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    appels = _installer(monkeypatch, _Reponse(b'{"id":"explo/1"}'))
+    resultat = client.lire_exploration("http://api.test", "explo/1")
+    assert resultat["id"] == "explo/1"
+    assert appels[0].full_url == "http://api.test/explorations/explo%2F1"  # type: ignore[attr-defined]
