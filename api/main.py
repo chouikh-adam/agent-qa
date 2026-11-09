@@ -8,12 +8,22 @@ from typing import Any
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 
-from agent import __version__, config, report, runner
+from agent import __version__, config, explorateur, report, runner
 from agent.scenarios import ScenarioInvalide, charger_scenarios
 from agent.targets import Cible, CibleInvalide, charger_toutes_cibles
-from api.schemas import DemandeRun, Erreur, EtatRun, Sante
+from api.schemas import (
+    DemandeExploration,
+    DemandeRun,
+    Erreur,
+    EtatExploration,
+    EtatRun,
+    Sante,
+)
 
 Executeur = Callable[[dict[str, Any], Cible], runner.ResultatScenario]
+Explorateur = Callable[
+    [str, explorateur.OptionsExploration], explorateur.ResultatExploration
+]
 
 
 def _rapport_resume(chemin: Path) -> dict[str, Any] | None:
@@ -46,6 +56,12 @@ def _executeur_defaut(
     return runner.executer_scenario(scenario, cible=cible)
 
 
+def _explorateur_defaut(
+    url: str, options: explorateur.OptionsExploration
+) -> explorateur.ResultatExploration:
+    return explorateur.explorer(url, options)
+
+
 def _horodatage() -> str:
     return report.maintenant_iso()
 
@@ -71,12 +87,17 @@ def creer_app(
     cibles: Mapping[str, Cible] | None = None,
     executeur: Executeur | None = None,
     reports_dir: Path | None = None,
+    moteur_exploration: Explorateur | None = None,
+    explorations_dir: Path | None = None,
 ) -> FastAPI:
-    """Construit l'application avec une liste blanche et un executeur injectables."""
+    """Construit l'application avec des dependances injectables."""
     liste_cibles = dict(cibles) if cibles is not None else cibles_par_defaut()
     executer = executeur or _executeur_defaut
+    explorer = moteur_exploration or _explorateur_defaut
     dossier_rapports = reports_dir or config.REPORTS_DIR
+    dossier_explorations = explorations_dir or dossier_rapports / "explo"
     runs: dict[str, EtatRun] = {}
+    explorations: dict[str, EtatExploration] = {}
     verrou = Lock()
 
     application = FastAPI(
@@ -108,6 +129,39 @@ def creer_app(
             )
         except Exception as erreur:  # noqa: BLE001 - l'etat doit rester consultable
             _maj(
+                identifiant,
+                statut="echoue",
+                termine_le=_horodatage(),
+                erreur=f"{type(erreur).__name__}: {erreur}",
+            )
+
+    def _maj_exploration(identifiant: str, **champs: Any) -> None:
+        with verrou:
+            etat = explorations[identifiant]
+            explorations[identifiant] = etat.model_copy(update=champs)
+
+    def _executer_exploration(
+        identifiant: str, demande: DemandeExploration
+    ) -> None:
+        _maj_exploration(identifiant, statut="en_cours", demarre_le=_horodatage())
+        dossier = dossier_explorations / identifiant
+        options = explorateur.OptionsExploration(
+            profondeur=demande.profondeur,
+            max_pages=demande.max_pages,
+            timeout_ms=demande.timeout_ms,
+            captures_dir=dossier / "captures" if demande.captures else None,
+        )
+        try:
+            resultat = explorer(demande.url, options)
+            rapport = explorateur.ecrire_rapport_exploration(resultat, dossier)
+            _maj_exploration(
+                identifiant,
+                statut="termine",
+                termine_le=_horodatage(),
+                rapport=rapport,
+            )
+        except Exception as erreur:  # noqa: BLE001 - l'etat doit rester consultable
+            _maj_exploration(
                 identifiant,
                 statut="echoue",
                 termine_le=_horodatage(),
@@ -234,6 +288,44 @@ def creer_app(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Run inconnu : {identifiant}",
+            )
+        return etat
+
+    @application.post(
+        "/explorations",
+        response_model=EtatExploration,
+        status_code=status.HTTP_202_ACCEPTED,
+        responses={422: {"model": Erreur}},
+    )
+    def lancer_exploration(
+        demande: DemandeExploration, taches: BackgroundTasks
+    ) -> EtatExploration:
+        identifiant = f"explo-{len(explorations) + 1:04d}"
+        etat = EtatExploration(
+            id=identifiant,
+            url=demande.url,
+            statut="en_attente",
+            profondeur=demande.profondeur,
+            max_pages=demande.max_pages,
+            cree_le=_horodatage(),
+        )
+        with verrou:
+            explorations[identifiant] = etat
+        taches.add_task(_executer_exploration, identifiant, demande)
+        return etat
+
+    @application.get(
+        "/explorations/{identifiant}",
+        response_model=EtatExploration,
+        responses={404: {"model": Erreur}},
+    )
+    def lire_exploration(identifiant: str) -> EtatExploration:
+        with verrou:
+            etat = explorations.get(identifiant)
+        if etat is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Exploration inconnue : {identifiant}",
             )
         return etat
 

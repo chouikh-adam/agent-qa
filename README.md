@@ -7,7 +7,7 @@ JSON, Markdown et HTML.
 L'outil ne modifie pas les applications cibles. Il travaille en lecture seule sur des sites
 publics de démonstration, une application locale ou toute cible décrite par un fichier JSON.
 
-Version livrée : `1.0.0`.
+Version livrée : `1.1.0`.
 
 > **Brouillon à relire par Adam.** Ce README décrit l'outil générique ; les documents de
 > suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).
@@ -21,6 +21,7 @@ Version livrée : `1.0.0`.
 - Captures d'écran, rapports JSON/Markdown/HTML et historique consultable.
 - API FastAPI de lancement et de suivi, interface Streamlit de lecture.
 - Générateur de scénarios depuis une spécification Markdown.
+- Explorateur de sites autorisés, en lecture seule, avec rapports et captures par page.
 
 ## Prérequis
 
@@ -69,6 +70,23 @@ Pour `sentiment-app`, démarrer ses services puis passer leurs URL :
 Les identifiants de Sauce Demo sont lus dans `SAUCE_USER` et `SAUCE_PASSWORD`. Aucun secret
 n'est stocké dans le dépôt.
 
+## Explorer un site
+
+L'explorateur parcourt uniquement les domaines autorisés, respecte `robots.txt`, ne soumet
+aucun formulaire et écrit un rapport JSON, Markdown et HTML :
+
+```powershell
+.venv\Scripts\agent-qa.exe explorer https://the-internet.herokuapp.com/ `
+  --profondeur 2 --max-pages 20 --sortie reports\explo\the-internet
+```
+
+Le rapport et les captures sont écrits dans `reports/explo/the-internet/`. La même fonction
+est disponible par `POST /explorations` et dans l'onglet Streamlit « Explorer un site ». Les
+règles, les limites et les résultats réels sont dans
+[`docs/explorateur.md`](docs/explorateur.md).
+
+![Rapport d'exploration Streamlit](docs/captures/explo-rapport.png)
+
 ## Cibles fournies
 
 | Cible | Type | Scénarios | Remarque |
@@ -97,6 +115,8 @@ L'API de suivi expose :
 | `GET /cibles` | Cibles disponibles |
 | `POST /runs` | Lancement en tâche de fond |
 | `GET /runs/{id}` | État d'un run |
+| `POST /explorations` | Lancement d'une exploration en tâche de fond |
+| `GET /explorations/{id}` | État et rapport d'une exploration |
 | `GET /rapports` | Historique des rapports |
 | `GET /rapports/{id}` | Rapport complet |
 | `GET /metrics` | Métriques agrégées |
@@ -174,10 +194,10 @@ Dernière validation locale de référence :
 
 | Contrôle | Résultat |
 |---|---|
-| Suite complète | `191 passed, 2 skipped` |
+| Suite complète | `220 passed, 5 skipped` |
 | `ruff check .` | `All checks passed!` |
-| `mypy agent api ui` | `Success: no issues found in 23 source files` |
-| Couverture | `91,61 %` (seuil `90 %`) |
+| `mypy agent api ui` | `Success: no issues found in 24 source files` |
+| Couverture | `91,16 %` (seuil `90 %`) |
 
 Les résultats détaillés et les difficultés rencontrées sont consignés dans le journal.
 

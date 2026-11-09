@@ -9,7 +9,7 @@ from pathlib import Path
 
 import uvicorn
 
-from agent import __version__, config, generateur, report, runner
+from agent import __version__, config, explorateur, generateur, report, runner
 from agent.latence import ReferenceLatence
 from agent.scenarios import ScenarioInvalide, charger_scenarios
 from agent.targets import Cible, CibleInvalide, charger_cible, lister_cibles
@@ -60,6 +60,50 @@ def _generer(args: argparse.Namespace) -> int:
     for chemin in chemins:
         print(f"Genere : {chemin}")
     print(f"Scenarios generes : {len(chemins)}")
+    return 0
+
+
+def _explorer(args: argparse.Namespace) -> int:
+    dossier = args.sortie or Path.cwd() / "reports" / "explo"
+    captures = args.captures_dir or dossier / "captures"
+    options = explorateur.OptionsExploration(
+        profondeur=args.profondeur,
+        max_pages=args.max_pages,
+        timeout_ms=args.timeout_ms,
+        delai_s=args.delai,
+        max_liens_par_page=args.max_liens_par_page,
+        captures_dir=captures,
+        headless=not args.affiche,
+    )
+    try:
+        resultat = explorateur.explorer(args.url, options)
+        rapport = explorateur.ecrire_rapport_exploration(resultat, dossier)
+    except (explorateur.ErreurExploration, OSError, ValueError) as erreur:
+        print(f"Erreur d'exploration : {erreur}", file=sys.stderr)
+        return 2
+    except Exception as erreur:  # noqa: BLE001 - message CLI sans trace brute
+        print(
+            f"Erreur d'exploration : {type(erreur).__name__}: {erreur}",
+            file=sys.stderr,
+        )
+        return 2
+
+    resume = rapport["resume"]
+    print(
+        f"Exploration : {resume['pages_visitees']} page(s), "
+        f"{resume['anomalies']} anomalie(s), {resume['duree_ms']} ms"
+    )
+    print(f"Rapport : {dossier / 'exploration.json'}")
+    print(f"Captures : {captures}")
+    return 0
+
+
+def _jeton(args: argparse.Namespace) -> int:
+    try:
+        print(explorateur.jeton_pour_domaine(args.domaine))
+    except (explorateur.ErreurExploration, OSError, ValueError) as erreur:
+        print(f"Erreur de jeton : {erreur}", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -231,6 +275,67 @@ def construire_parseur() -> argparse.ArgumentParser:
     execution.add_argument("--reference-api-ms", type=int, default=0)
     execution.add_argument("--reference-ui-ms", type=int, default=0)
     execution.set_defaults(action=_run)
+
+    exploration = sous_commandes.add_parser(
+        "explorer",
+        help="Explore un site autorise et ecrit un rapport JSON, Markdown et HTML.",
+    )
+    exploration.add_argument("url", help="URL de depart http ou https.")
+    exploration.add_argument(
+        "--profondeur",
+        type=int,
+        default=2,
+        help="Profondeur maximale depuis la page de depart (defaut : 2).",
+    )
+    exploration.add_argument(
+        "--max-pages",
+        type=int,
+        default=20,
+        help="Nombre maximal de pages visitees (defaut : 20).",
+    )
+    exploration.add_argument(
+        "--timeout-ms",
+        type=int,
+        default=30000,
+        help="Delai maximal par navigation en millisecondes.",
+    )
+    exploration.add_argument(
+        "--delai",
+        type=float,
+        default=1.0,
+        help="Pause minimale entre deux pages en secondes.",
+    )
+    exploration.add_argument(
+        "--max-liens-par-page",
+        type=int,
+        default=5,
+        help="Nombre maximal de liens verifies par page.",
+    )
+    exploration.add_argument(
+        "--sortie",
+        type=Path,
+        default=None,
+        help="Dossier du rapport (defaut : reports/explo).",
+    )
+    exploration.add_argument(
+        "--captures-dir",
+        type=Path,
+        default=None,
+        help="Dossier des captures (defaut : <sortie>/captures).",
+    )
+    exploration.add_argument(
+        "--affiche",
+        action="store_true",
+        help="Ouvre Chromium en mode visible.",
+    )
+    exploration.set_defaults(action=_explorer)
+
+    jeton = sous_commandes.add_parser(
+        "jeton",
+        help="Affiche ou cree le jeton de verification d'un domaine.",
+    )
+    jeton.add_argument("domaine", help="Domaine nu, par exemple exemple.test.")
+    jeton.set_defaults(action=_jeton)
 
     serveur = sous_commandes.add_parser(
         "serve",

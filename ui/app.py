@@ -100,6 +100,39 @@ def lignes_metriques(metriques: dict[str, Any]) -> list[dict[str, Any]]:
     return lignes
 
 
+def resume_exploration(rapport: dict[str, Any]) -> dict[str, int]:
+    resume = rapport.get("resume")
+    if not isinstance(resume, dict):
+        resume = {}
+    return {
+        "pages": int(resume.get("pages_visitees", 0) or 0),
+        "refusees": int(resume.get("pages_refusees_robots", 0) or 0),
+        "non_explorees": int(resume.get("pages_non_explorees", 0) or 0),
+        "anomalies": int(resume.get("anomalies", 0) or 0),
+    }
+
+
+def lignes_pages_exploration(rapport: dict[str, Any]) -> list[dict[str, Any]]:
+    lignes: list[dict[str, Any]] = []
+    for page in rapport.get("pages", []):
+        if not isinstance(page, dict):
+            continue
+        lignes.append(
+            {
+                "URL": page.get("url", ""),
+                "Profondeur": page.get("profondeur", 0),
+                "Statut": page.get("statut", 0),
+                "Titre": page.get("titre", ""),
+                "Duree (ms)": page.get("duree_ms", 0),
+                "Anomalies": len(page.get("anomalies", [])),
+                "Capture": Path(str(page.get("capture", ""))).name
+                if page.get("capture")
+                else "",
+            }
+        )
+    return lignes
+
+
 def _afficher_historique(api_url: str) -> None:
     try:
         liste = client.rapports(api_url)
@@ -237,35 +270,132 @@ def _afficher_run(api_url: str, identifiant: str) -> None:
         st.session_state.pop("run_id", None)
 
 
-def main() -> None:
-    st.set_page_config(page_title="Agent QA logiciel", layout="wide")
-    st.title("Agent QA logiciel")
-    st.caption(
-        "Lancement et suivi des scenarios de l'agent QA sur les cibles declarees."
-    )
+def _afficher_resultat_exploration(etat: dict[str, Any]) -> None:
+    statut = str(etat.get("statut", ""))
+    st.subheader(f"Exploration {etat.get('id', '?')}")
+    colonnes = st.columns(4)
+    colonnes[0].metric("Statut", statut_lisible(statut))
+    colonnes[1].metric("URL", str(etat.get("url", "?")))
+    colonnes[2].metric("Profondeur", etat.get("profondeur", 0))
+    colonnes[3].metric("Pages max", etat.get("max_pages", 0))
 
-    with st.sidebar:
-        st.header("Connexion")
-        api_url = st.text_input("URL de l'API", value=API_URL_DEFAUT)
-        st.caption("Verifiez que l'API FastAPI est demarree avant de lancer un run.")
-
-    try:
-        etat_api = client.sante(api_url)
-    except client.ErreurClient as erreur:
-        st.error("API injoignable")
-        st.code(message_api_injoignable(api_url, erreur))
-        st.info(
-            "Commande de demarrage : .venv\\Scripts\\python -m uvicorn "
-            "api.main:app --host 127.0.0.1 --port 8100"
-        )
+    if statut in {"en_attente", "en_cours"}:
+        st.info("Exploration en cours. Rafraichissez l'etat pour actualiser.")
+        if st.button("Rafraichir l'exploration"):
+            st.rerun()
+        return
+    if statut == "echoue":
+        st.error(f"L'exploration a echoue : {etat.get('erreur')}")
         return
 
-    _afficher_sante(etat_api, api_url)
-    with st.expander("Historique des rapports"):
-        _afficher_historique(api_url)
-    with st.expander("Metriques agregees"):
-        _afficher_metriques(api_url)
+    rapport = etat.get("rapport") or {}
+    resume = resume_exploration(rapport)
+    st.success("Exploration terminee.")
+    colonnes_resume = st.columns(4)
+    colonnes_resume[0].metric("Pages visitees", resume["pages"])
+    colonnes_resume[1].metric("Refusees robots", resume["refusees"])
+    colonnes_resume[2].metric("Non explorees", resume["non_explorees"])
+    colonnes_resume[3].metric("Anomalies", resume["anomalies"])
+
+    lignes = lignes_pages_exploration(rapport)
+    if lignes:
+        st.dataframe(lignes, width="stretch", hide_index=True)
+
+    categories = rapport.get("anomalies_par_categorie") or {}
+    if isinstance(categories, dict) and categories:
+        st.caption("Anomalies par categorie")
+        st.dataframe(
+            [{"Categorie": cle, "Nombre": valeur} for cle, valeur in categories.items()],
+            width="stretch",
+            hide_index=True,
+        )
+
+    for page in rapport.get("pages", []):
+        if not isinstance(page, dict) or not page.get("anomalies"):
+            continue
+        with st.expander(f"Anomalies {page.get('url', '?')}"):
+            for anomalie in page.get("anomalies", []):
+                st.write(
+                    f"- {anomalie.get('type', '?')} : {anomalie.get('message', '')}"
+                )
+
+    fichiers = rapport.get("fichiers")
+    if isinstance(fichiers, dict):
+        st.caption(
+            "Rapports : "
+            + ", ".join(str(chemin) for chemin in fichiers.values())
+        )
+
+    captures = [
+        Path(str(chemin))
+        for chemin in rapport.get("captures", [])
+        if str(chemin).strip()
+    ]
+    captures = [chemin for chemin in captures if chemin.is_file()]
+    if captures:
+        st.caption("Captures locales")
+        for capture in captures:
+            st.image(str(capture), caption=capture.name)
+
+
+def _afficher_exploration(api_url: str) -> None:
+    st.subheader("Explorer un site")
+    st.caption(
+        "Sites autorises : the-internet.herokuapp.com, uitestingplayground.com, "
+        "saucedemo.com, localhost, 127.0.0.1 et cibles declarees. "
+        "Aucun formulaire n'est soumis."
+    )
+    url = st.text_input(
+        "URL de depart",
+        value="https://the-internet.herokuapp.com/",
+        key="exploration_url",
+    )
+    colonnes = st.columns(3)
+    profondeur = colonnes[0].number_input(
+        "Profondeur", min_value=0, max_value=3, value=2, step=1
+    )
+    max_pages = colonnes[1].number_input(
+        "Pages maximum", min_value=1, max_value=50, value=20, step=1
+    )
+    timeout_ms = colonnes[2].number_input(
+        "Timeout (ms)",
+        min_value=1000,
+        max_value=120000,
+        value=30000,
+        step=1000,
+    )
+    captures = st.checkbox("Prendre une capture par page", value=True)
+
+    if st.button("Explorer ce site", type="primary"):
+        try:
+            etat = client.lancer_exploration(
+                api_url,
+                url,
+                profondeur=int(profondeur),
+                max_pages=int(max_pages),
+                timeout_ms=int(timeout_ms),
+                captures=captures,
+            )
+        except client.ErreurClient as erreur:
+            st.error(str(erreur))
+        else:
+            st.session_state["exploration_id"] = etat.get("id")
+            st.success(f"Exploration creee : {etat.get('id')}")
+
+    identifiant = st.session_state.get("exploration_id")
+    if not identifiant:
+        st.info("Aucune exploration lancee dans cette session.")
+        return
+    try:
+        etat = client.lire_exploration(api_url, str(identifiant))
+    except client.ErreurClient as erreur:
+        st.error(str(erreur))
+        return
     st.divider()
+    _afficher_resultat_exploration(etat)
+
+
+def _afficher_scenarios(api_url: str, etat_api: dict[str, Any]) -> None:
     noms_cibles = etat_api.get("cibles", [])
     if not noms_cibles:
         st.warning("Aucune cible autorisee par l'API.")
@@ -330,6 +460,44 @@ def main() -> None:
         _afficher_run(api_url, str(identifiant))
     else:
         st.info("Aucun run lance dans cette session.")
+
+
+def main() -> None:
+    st.set_page_config(page_title="Agent QA logiciel", layout="wide")
+    st.title("Agent QA logiciel")
+    st.caption(
+        "Lancement et suivi des scenarios de l'agent QA sur les cibles declarees."
+    )
+
+    with st.sidebar:
+        st.header("Connexion")
+        api_url = st.text_input("URL de l'API", value=API_URL_DEFAUT)
+        st.caption("Verifiez que l'API FastAPI est demarree avant de lancer un run.")
+
+    try:
+        etat_api = client.sante(api_url)
+    except client.ErreurClient as erreur:
+        st.error("API injoignable")
+        st.code(message_api_injoignable(api_url, erreur))
+        st.info(
+            "Commande de demarrage : .venv\\Scripts\\python -m uvicorn "
+            "api.main:app --host 127.0.0.1 --port 8100"
+        )
+        return
+
+    _afficher_sante(etat_api, api_url)
+    with st.expander("Historique des rapports"):
+        _afficher_historique(api_url)
+    with st.expander("Metriques agregees"):
+        _afficher_metriques(api_url)
+    st.divider()
+    onglet_scenarios, onglet_exploration = st.tabs(
+        ["Scenarios", "Explorer un site"]
+    )
+    with onglet_scenarios:
+        _afficher_scenarios(api_url, etat_api)
+    with onglet_exploration:
+        _afficher_exploration(api_url)
 
 
 if __name__ == "__main__":

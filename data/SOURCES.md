@@ -1,6 +1,6 @@
 # Sources des données et des cibles
 
-Date de consultation : 2026-11-06.
+Date de consultation : 2026-11-06. Exploration des sites : 2026-11-09.
 
 Dernier téléchargement vérifié : 2026-11-08, HTTP 200, 7 580 549 octets,
 SHA256 `0E313C31E2DB65EAE40072F525EB0BC3567817BAAD70A85F798836B1E5BE5A88`.
@@ -51,6 +51,15 @@ Citation :
 - Commit consulté : `4c99244dfbfb89adc39ff01301784e5e92c709bb` (2026-11-06)
 - Licences : Apache License 2.0 (`LICENSE`) et MIT (`license.txt`)
 - Source clonée localement pendant l'analyse dans un dossier temporaire, hors dépôt.
+
+## UITestingPlayground
+
+- Site évalué : `http://uitestingplayground.com/` (l'URL HTTPS échoue depuis l'environnement
+  de validation avec un certificat dont le nom ne correspond pas à l'hôte)
+- Dépôt officiel : https://github.com/inflectra/ui-test-automation-playground
+- Commit consulté : `81d21f70b810a22af512f7098e4d792861e4eac7` (2026-06-26)
+- Licence : Apache License 2.0
+- Page de ressources : `http://uitestingplayground.com/resources`
 
 ## Application de sentiment
 

@@ -1379,6 +1379,127 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > poussé avec `main`, puis le ZIP de livraison est régénéré avec ses contrôles de hash et de
 > droits.
 
+### P9 - Explorateur de sites et validations réelles
+
+**Date** : 2026-11-09.
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_reseau.py -q
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+.venv\Scripts\agent-qa.exe explorer https://the-internet.herokuapp.com/ --profondeur 2 --max-pages 20 --sortie reports\explo\the-internet
+.venv\Scripts\agent-qa.exe explorer http://uitestingplayground.com/ --profondeur 2 --max-pages 20 --sortie reports\explo\uitestingplayground
+.venv\Scripts\agent-qa.exe explorer http://127.0.0.1:8501/ --profondeur 2 --max-pages 20 --sortie reports\explo\sentiment-app
+```
+
+**Attendu** : un explorateur générique limité aux domaines autorisés, respectueux de
+`robots.txt`, sans soumission de formulaire, avec vérification de propriété, rapports
+JSON/Markdown/HTML et captures ; des validations réelles sur The Internet,
+UITestingPlayground et `sentiment-app`.
+
+**Obtenu** :
+
+```text
+5 passed in 46.28s
+220 passed, 5 skipped, 1 warning in 161.98s (0:02:41)
+Required test coverage of 90% reached. Total coverage: 91.16%
+All checks passed!
+Success: no issues found in 24 source files
+
+The Internet : 20 pages, 19 anomalies, 60 144 ms, 20 captures
+UITestingPlayground : 20 pages, 0 anomalie, 68 078 ms, 20 captures
+sentiment-app : 1 page, 0 anomalie, 5 355 ms, 1 capture
+```
+
+- [x] Conforme pour l'exploration et les validations réelles
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** L'explorateur parcourt uniquement l'origine de départ,
+> refuse les pages interdites par `robots.txt` et ne soumet aucun formulaire. Il vérifie la
+> propriété par liste blanche, fichier `.well-known` ou balise meta ; le jeton reste hors du
+> dépôt et n'apparaît jamais dans le rapport.
+>
+> La première exploration de The Internet comptait `309` anomalies, dominées par `143`
+> requêtes tierces Optimizely en échec et `147` erreurs console génériques
+> `Failed to load resource`. Ces signaux concernent des tiers et non le site évalué. Le
+> filtrage les retire du compteur d'anomalies tout en les conservant dans
+> `details.ressources_tierces_echouees` et dans une section dédiée des rapports. Le résultat
+> final est de `19` anomalies : `6` contenus inattendus, `2` éléments absents, `10` erreurs
+> HTTP et `1` lenteur. Aucun seuil n'a été changé.
+>
+> UITestingPlayground en HTTPS est bloqué depuis cet environnement par un certificat dont le
+> nom ne correspond pas à l'hôte (`net::ERR_CERT_COMMON_NAME_INVALID`,
+> `SSLCertVerificationError`, `SEC_E_WRONG_PRINCIPAL`). L'URL HTTP répond `200` et a été
+> explorée sans activer de contournement TLS ; l'échec HTTPS reste documenté.
+>
+> `sentiment-app` a été démarrée localement, explorée en lecture seule, puis arrêtée. Le test
+> de navigateur local sans Internet et les tests réseau optionnels passent. Le seuil de
+> couverture `90 %` reste inchangé.
+
+![P9 : formulaire d'exploration](captures/explo-formulaire.png)
+
+![P9 : exploration en cours](captures/explo-en-cours.png)
+
+![P9 : rapport d'exploration](captures/explo-rapport.png)
+
+![P9 : captures locales](captures/explo-captures.png)
+
+### P10 - Documentation, version `1.1.0` et livraison
+
+**Date** : 2026-11-09.
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+.venv\Scripts\python -m build
+py -3.12 -m venv "$env:TEMP\agent-qa-install-1.1.0"
+& "$env:TEMP\agent-qa-install-1.1.0\Scripts\python.exe" -m pip install dist\agent_qa-1.1.0-py3-none-any.whl
+& "$env:TEMP\agent-qa-install-1.1.0\Scripts\agent-qa.exe" version
+& "$env:TEMP\agent-qa-install-1.1.0\Scripts\agent-qa.exe" run --liste-cibles
+& "$env:TEMP\agent-qa-install-1.1.0\Scripts\agent-qa.exe" explorer --help
+```
+
+**Attendu** : documentation de l'explorateur, captures Streamlit versionnées, version `1.1.0`
+cohérente dans le paquet, la CLI et les tests, roue installable dans un environnement neuf.
+
+**Obtenu** :
+
+```text
+220 passed, 5 skipped, 1 warning in 125.68s (0:02:05)
+Required test coverage of 90% reached. Total coverage: 91.16%
+All checks passed!
+Success: no issues found in 24 source files
+Successfully built agent_qa-1.1.0.tar.gz and agent_qa-1.1.0-py3-none-any.whl
+agent-qa 1.1.0
+sauce-demo - Site public Sauce Demo, utilise en lecture seule avec un compte de test fourni par variables d'environnement.
+sentiment-app - Application locale de demonstration : API FastAPI et interface Streamlit en lecture seule.
+the-internet - Site public The Internet, navigue en lecture seule sur des pages de demonstration.
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** Le README, `docs/explorateur.md` et `data/SOURCES.md`
+> documentent le périmètre, les garde-fous, les commandes, l'API, l'interface et les résultats
+> réels. Quatre captures Streamlit sont versionnées : formulaire, exploration en cours,
+> rapport et captures locales.
+>
+> La version passe à `1.1.0` dans `pyproject.toml`, `agent/__init__.py`, le test de la CLI et
+> l'en-tête de l'explorateur. La roue `agent_qa-1.1.0-py3-none-any.whl` fait 75 676 octets et
+> l'archive source `agent_qa-1.1.0.tar.gz` 102 172 octets. Leurs SHA256 sont respectivement
+> `7EC6C4A25632132C90D85570916C536DF67352EEEA0FF8283D17C71453949EE2` et
+> `8C2769C1892199C35ACD80097B04048178685906DAA32217E270848A38751605`. L'installation dans
+> un environnement Python 3.12 neuf affiche `agent-qa 1.1.0`, liste les trois cibles et
+> présente l'aide de la commande `explorer`.
+>
+> Le tag `v1.0.0` reste intact et téléchargeable comme livraison de secours. Après ce commit,
+> la branche `exploration` est fusionnée dans `main`, le tag `v1.1.0` est créé et poussé, puis
+> le ZIP de livraison est régénéré avec ses contrôles de hash et de droits.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
@@ -1390,6 +1511,7 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 | `.venv\Scripts\python scripts\evaluer_agent.py` | Contrôle UI Allociné à 22 780 ms au run 1 | Le premier rendu Streamlit et l'analyse de l'avis sont plus lents que 20 secondes. | Aucun seuil automatisé modifié ; le dépassement du seuil indicatif de 20 secondes par contrôle est documenté dans les limites. |
 | `.venv\Scripts\python -m streamlit run ui/app.py` | `use_container_width` est déprécié | Streamlit 1.67.0 demande le nouveau paramètre de largeur. | Remplacement par `width="stretch"` dans `ui/app.py`, puis recapture des quatre écrans. |
 | `icacls ... /grant "$env:USERNAME:(OI)(CI)F"` | `Paramètre non valide «(OI)(CI)F»` | PowerShell interprète mal la variable suivie de deux-points. | Utilisation de `"$($env:USERNAME):(OI)(CI)F"` ; les droits sont appliqués à tous les fichiers. |
+| `agent-qa explorer https://uitestingplayground.com/` | `Page.goto: net::ERR_CERT_COMMON_NAME_INVALID` | Le certificat présenté ne correspond pas au nom d'hôte demandé depuis cet environnement ; `urllib` et `curl` échouent aussi. | L'échec HTTPS reste documenté ; l'exploration réelle utilise `http://uitestingplayground.com/`, qui répond `200`, sans option d'ignorance TLS. |
 
 ## Bilan du TP1
 
