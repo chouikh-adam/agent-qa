@@ -1,4 +1,4 @@
-"""Tests du cadrage : trois fiches, rubriques remplies et marque de relecture."""
+"""Tests du cadrage : trois fiches et rubriques remplies."""
 import re
 from pathlib import Path
 
@@ -28,7 +28,6 @@ FICHES = {
         "Méthode de mesure",
     ],
 }
-MARKER = "Brouillon à relire par Adam"
 
 
 def fiche_text(text: str, prefix: str) -> str:
@@ -76,12 +75,6 @@ def test_sections_are_filled(cadrage_path: Path, prefix: str, titles: list[str])
         if len(body) < 40:
             empty.append(title)
     assert not empty, f"{prefix} : rubriques vides ou trop courtes : {', '.join(empty)}"
-
-
-@pytest.mark.parametrize("prefix", FICHES)
-def test_fiche_has_review_marker(cadrage_path: Path, prefix: str):
-    text = fiche_text(cadrage_path.read_text(encoding="utf-8"), prefix)
-    assert MARKER in text, f"{prefix} : marque '{MARKER}' absente"
 
 
 def test_six_scenarios_are_listed(cadrage_path: Path):

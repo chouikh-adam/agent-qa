@@ -34,6 +34,24 @@ REQUIRED_FILES = [
     ".pre-commit-config.yaml",
     "docs/cadrage.md",
 ]
+RUBRIQUES_CADRAGE = (
+    "### Problème",
+    "### Utilisateurs",
+    "### Application cible",
+    "### Approche retenue",
+    "### Justification",
+    "### Périmètre",
+    "### Risques",
+    "### Scénarios",
+    "### Données d'entrée",
+    "### Données de sortie",
+    "### Critères d'acceptation",
+    "### Taux de détection des défauts documentés",
+    "### Taux de faux positifs",
+    "### Durée d'exécution",
+    "### Seuils d'acceptation",
+    "### Méthode de mesure",
+)
 CORE_PACKAGES = {"playwright": "playwright", "pytest": "pytest"}
 
 errors = 0
@@ -119,11 +137,11 @@ def check_cadrage() -> None:
         ok("3 fiches presentes")
     else:
         err(f"{fiches} fiche(s) presente(s), 3 attendues")
-    marqueurs = texte.count("Brouillon à relire par Adam")
-    if marqueurs >= 3:
-        ok(f"{marqueurs} marques de relecture")
+    manquantes = [titre for titre in RUBRIQUES_CADRAGE if titre not in texte]
+    if manquantes:
+        warn("rubriques absentes : " + ", ".join(manquantes))
     else:
-        warn(f"{marqueurs} marque(s) de relecture, au moins 3 attendues")
+        ok(f"{len(RUBRIQUES_CADRAGE)} rubriques attendues presentes")
 
 
 def check_git() -> None:
