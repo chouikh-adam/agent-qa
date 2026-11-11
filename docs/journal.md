@@ -1576,8 +1576,8 @@ Code de sortie : 0
 > vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
 > `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
 > (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction. Après GO, la
-> branche sera fusionnée, la version passera à `1.1.1`, puis le tag, le build et l'installation
-> temporaire seront contrôlés.
+> branche a été fusionnée et la version est passée à `1.1.1` ; le tag, le build et
+> l'installation temporaire sont contrôlés ensuite.
 
 ## Difficultés rencontrées
 

@@ -7,7 +7,7 @@ JSON, Markdown et HTML.
 L'outil ne modifie pas les applications cibles. Il travaille en lecture seule sur des sites
 publics de démonstration, une application locale ou toute cible décrite par un fichier JSON.
 
-Version livrée : `1.1.0`.
+Version livrée : `1.1.1`.
 
 > **Brouillon à relire par Adam.** Ce README décrit l'outil générique ; les documents de
 > suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).

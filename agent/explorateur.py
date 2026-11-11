@@ -23,7 +23,7 @@ from playwright.sync_api import Page, sync_playwright
 from agent import checks, config
 from agent.targets import CibleInvalide, charger_toutes_cibles
 
-AGENT_UTILISATEUR = "agent-qa/1.1.0 (+https://github.com/chouikh-adam/agent-qa)"
+AGENT_UTILISATEUR = "agent-qa/1.1.1 (+https://github.com/chouikh-adam/agent-qa)"
 DOMAINES_AUTORISES = (
     "the-internet.herokuapp.com",
     "uitestingplayground.com",
