@@ -95,6 +95,12 @@ def _explorer(args: argparse.Namespace) -> int:
     )
     print(f"Rapport : {dossier / 'exploration.json'}")
     print(f"Captures : {captures}")
+    if resultat.interruption:
+        print(
+            f"Exploration interrompue : {resultat.interruption}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

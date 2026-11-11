@@ -408,6 +408,93 @@ def test_exploration_respecte_robots(
     assert resultat.pages_refusees_robots == ["https://exemple.test/prive"]
 
 
+def test_exploration_continue_apres_erreur_navigation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        explorateur,
+        "_verifier_propriete",
+        lambda url: explorateur.PreuvePropriete("exemple.test", "liste_blanche"),
+    )
+    graphe = {
+        "https://exemple.test/": [
+            "https://exemple.test/panne",
+            "https://exemple.test/ok",
+        ]
+    }
+
+    def fausse_analyse(
+        page: Any,
+        url: str,
+        profondeur: int,
+        index: int,
+        options: explorateur.OptionsExploration,
+    ) -> explorateur.PageExploree:
+        if url.endswith("/panne"):
+            raise RuntimeError("panne navigation")
+        return explorateur.PageExploree(
+            url=url,
+            profondeur=profondeur,
+            statut=200,
+            titre="Titre",
+            duree_ms=1,
+            liens=graphe.get(url, []),
+        )
+
+    monkeypatch.setattr(explorateur, "_analyser_page", fausse_analyse)
+    resultat = explorateur.explorer(
+        "https://exemple.test/",
+        explorateur.OptionsExploration(profondeur=1, max_pages=5, delai_s=0),
+        session_factory=lambda: FausseSession(FauxPage()),
+        robots_factory=lambda depart: SimpleNamespace(autorise=lambda url: True),
+    )
+    assert [page.url for page in resultat.pages] == [
+        "https://exemple.test/",
+        "https://exemple.test/ok",
+    ]
+    assert resultat.erreurs_navigation == [
+        {
+            "url": "https://exemple.test/panne",
+            "erreur": "RuntimeError: panne navigation",
+        }
+    ]
+    assert resultat.interruption is None
+
+
+def test_rapport_partiel_contient_interruption(tmp_path: Path) -> None:
+    resultat = explorateur.ResultatExploration(
+        url_depart="https://exemple.test/",
+        domaine="exemple.test",
+        preuve=explorateur.PreuvePropriete("exemple.test", "liste_blanche"),
+        options=explorateur.OptionsExploration(),
+        demarre_le="2026-11-08T12:00:00+00:00",
+        duree_ms=50,
+        interruption="RuntimeError: navigateur indisponible",
+        ressources_non_explorees=[
+            {
+                "url": "https://exemple.test/fichier",
+                "raison": "ressource téléchargeable, non explorée",
+            }
+        ],
+        erreurs_navigation=[
+            {
+                "url": "https://exemple.test/panne",
+                "erreur": "RuntimeError: panne navigation",
+            }
+        ],
+    )
+    rapport = explorateur.ecrire_rapport_exploration(resultat, tmp_path)
+    assert rapport["interruption"] == "RuntimeError: navigateur indisponible"
+    assert rapport["ressources_non_explorees"][0]["url"].endswith("/fichier")
+    assert rapport["erreurs_navigation"][0]["url"].endswith("/panne")
+    markdown = (tmp_path / "exploration.md").read_text(encoding="utf-8")
+    assert "exploration interrompue : RuntimeError: navigateur indisponible" in markdown
+    assert "ressource téléchargeable, non explorée" in markdown
+    html = (tmp_path / "exploration.html").read_text(encoding="utf-8")
+    assert "exploration interrompue : RuntimeError: navigateur indisponible" in html
+    assert "ressource téléchargeable, non explorée" in html
+
+
 def test_rapport_ecrit_les_trois_formats(tmp_path: Path) -> None:
     capture = tmp_path / "captures" / "page-001.png"
     capture.parent.mkdir()

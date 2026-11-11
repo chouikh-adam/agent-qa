@@ -167,6 +167,43 @@ def test_explorer_ecrit_le_rapport(
     assert "Exploration : 0 page(s)" in capsys.readouterr().out
 
 
+def test_explorer_ecrit_un_rapport_partiel_et_retourne_non_nul(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def faux_explorer(
+        url: str, options: explorateur.OptionsExploration
+    ) -> explorateur.ResultatExploration:
+        return explorateur.ResultatExploration(
+            url_depart=url,
+            domaine="exemple.test",
+            preuve=explorateur.PreuvePropriete("exemple.test", "liste_blanche"),
+            options=options,
+            demarre_le="2026-11-08T12:00:00+00:00",
+            duree_ms=25,
+            interruption="RuntimeError: navigateur indisponible",
+        )
+
+    monkeypatch.setattr(cli.explorateur, "explorer", faux_explorer)
+    sortie = tmp_path / "explo"
+    code = cli.main(
+        [
+            "explorer",
+            "https://exemple.test/",
+            "--delai",
+            "0",
+            "--sortie",
+            str(sortie),
+        ]
+    )
+    assert code == 1
+    assert (sortie / "exploration.json").is_file()
+    assert (sortie / "exploration.md").is_file()
+    assert (sortie / "exploration.html").is_file()
+    assert "exploration interrompue" in capsys.readouterr().err.lower()
+
+
 def test_explorer_refuse_une_erreur_lisible(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

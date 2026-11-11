@@ -87,6 +87,48 @@ règles, les limites et les résultats réels sont dans
 
 ![Rapport d'exploration Streamlit](docs/captures/explo-rapport.png)
 
+### Résultats et limites de l'exploration
+
+> **Brouillon à relire par Adam.** Les deux runs ci-dessous sont conservés côte à côte. Le
+> second est un run complémentaire, il ne remplace pas la référence à `20` pages.
+
+| Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
+|---|---:|---:|---:|---:|---:|---:|
+| Référence, 20 pages | 20 | 19 | 60 144 ms | 20 | non mesuré | 62 |
+| Run complémentaire, limite relevée | 100 | 55 | 311 242 ms | 100 | 39 | 18 |
+
+Le run à `100` pages se termine avec `0` erreur de navigation. Anomalies par catégorie :
+`22` `contenu_inattendu`, `2` `element_absent`, `29` `erreur_http`, `2` `page_cassee`. Les
+`39` liens de téléchargement sont notés « ressource téléchargeable, non explorée » et aucun
+fichier n'est enregistré.
+
+> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+> corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la CLI sortait en
+> erreur et aucun rapport complet n'était écrit. L'outil poursuit maintenant l'exploration et
+> écrit un rapport partiel en cas d'interruption.
+
+Classement des `19` anomalies du run de référence :
+
+| Constat | Occurrences | Classement |
+|---|---:|---|
+| Lenteur de l'accueil (`6 621 ms`) | 1 | `(c)` non expliquée, probablement réseau |
+| `accessibility_issues` : `avatar.jpg` sans `alt` | 1 | `(a)` comportement voulu |
+| `basic_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue |
+| `broken_images` : deux ressources `404` | 2 | `(b)` couvert par `D16` |
+| `broken_images` : deux images cassées | 2 | `(b)` couvert par `D16` |
+| `broken_images` : trois images sans `alt` | 3 | `(c)` images réellement sans `alt`, non documentées |
+| `digest_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue |
+| `disappearing_elements` : quatre liens morts | 4 | `(a)` liens voulus par la démonstration |
+
+Total : `11 (a)`, `4 (b)` liées à `D16`, `4 (c)` non expliquées. Aucun taux de précision
+global n'est calculé : la vérité terrain ne couvre que `D16` et `D17`, et `D17` n'a pas été
+observé.
+
+> **Brouillon à relire par Adam.** Limites constatées : un `401` n'est pas distingué d'une
+> vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
+> `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
+> (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction.
+
 ## Cibles fournies
 
 | Cible | Type | Scénarios | Remarque |
@@ -192,12 +234,14 @@ Le workflow CI exécute les tests, `ruff`, `mypy agent api ui` et une couverture
 
 Dernière validation locale de référence :
 
+> **Brouillon à relire par Adam.** Résultats de la validation du correctif.
+
 | Contrôle | Résultat |
 |---|---|
-| Suite complète | `220 passed, 5 skipped` |
+| Suite complète | `222 passed, 5 skipped` |
 | `ruff check .` | `All checks passed!` |
 | `mypy agent api ui` | `Success: no issues found in 24 source files` |
-| Couverture | `91,16 %` (seuil `90 %`) |
+| Couverture | `91,07 %` (seuil `90 %`) |
 
 Les résultats détaillés et les difficultés rencontrées sont consignés dans le journal.
 

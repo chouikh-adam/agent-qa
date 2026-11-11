@@ -141,6 +141,9 @@ class ResultatExploration:
     pages: list[PageExploree] = field(default_factory=list)
     pages_refusees_robots: list[str] = field(default_factory=list)
     pages_non_explorees: list[str] = field(default_factory=list)
+    ressources_non_explorees: list[dict[str, str]] = field(default_factory=list)
+    erreurs_navigation: list[dict[str, str]] = field(default_factory=list)
+    interruption: str | None = None
 
     def categories(self) -> dict[str, int]:
         comptes: dict[str, int] = {}
@@ -156,6 +159,8 @@ class ResultatExploration:
             "domaine": self.domaine,
             "genere_le": self.demarre_le,
             "duree_ms": self.duree_ms,
+            "statut": "interrompue" if self.interruption else "terminee",
+            "interruption": self.interruption,
             "options": {
                 "profondeur": self.options.profondeur,
                 "max_pages": self.options.max_pages,
@@ -171,6 +176,8 @@ class ResultatExploration:
                 "pages_visitees": len(self.pages),
                 "pages_refusees_robots": len(self.pages_refusees_robots),
                 "pages_non_explorees": len(self.pages_non_explorees),
+                "ressources_non_explorees": len(self.ressources_non_explorees),
+                "erreurs_navigation": len(self.erreurs_navigation),
                 "anomalies": sum(len(page.anomalies) for page in self.pages),
                 "duree_ms": self.duree_ms,
             },
@@ -178,6 +185,8 @@ class ResultatExploration:
             "pages": [page.vers_dict() for page in self.pages],
             "pages_refusees_robots": self.pages_refusees_robots,
             "pages_non_explorees": self.pages_non_explorees,
+            "ressources_non_explorees": self.ressources_non_explorees,
+            "erreurs_navigation": self.erreurs_navigation,
             "captures": captures,
         }
 
@@ -225,6 +234,14 @@ def _est_ressource_tierce(url: str, page_url: str) -> bool:
 
 def _url_requete(requete: str) -> str:
     return requete.rsplit(" : ", 1)[0]
+
+
+def _est_telechargement(erreur: Exception) -> bool:
+    return "download is starting" in str(erreur).lower()
+
+
+def _message_erreur(erreur: Exception) -> str:
+    return f"{type(erreur).__name__}: {erreur}"
 
 
 def normaliser_domaine(domaine: str) -> str:
@@ -771,36 +788,56 @@ def explorer(
     debut = time.perf_counter()
     vus = {depart}
     file: deque[tuple[str, int]] = deque([(depart, 0)])
-    with session_factory() as session:
-        while file:
-            courant, profondeur = file.popleft()
-            if len(resultat.pages) >= options.max_pages:
-                resultat.pages_non_explorees.append(courant)
-                continue
-            if not robots.autorise(courant):
-                resultat.pages_refusees_robots.append(courant)
-                continue
-            if resultat.pages:
-                time.sleep(options.delai_s)
-            page = session.nouvelle_page()
-            try:
-                exploree = _analyser_page(
-                    page,
-                    courant,
-                    profondeur,
-                    len(resultat.pages) + 1,
-                    options,
-                )
-            finally:
-                page.fermer()
-            resultat.pages.append(exploree)
-            if profondeur >= options.profondeur:
-                continue
-            for lien in _liens_same_origine(exploree.liens, depart):
-                if lien in vus:
+    try:
+        with session_factory() as session:
+            while file:
+                courant, profondeur = file.popleft()
+                if len(resultat.pages) >= options.max_pages:
+                    resultat.pages_non_explorees.append(courant)
                     continue
-                vus.add(lien)
-                file.append((lien, profondeur + 1))
+                if not robots.autorise(courant):
+                    resultat.pages_refusees_robots.append(courant)
+                    continue
+                if resultat.pages:
+                    time.sleep(options.delai_s)
+                try:
+                    page = session.nouvelle_page()
+                except Exception as erreur:  # noqa: BLE001 - rapport partiel
+                    resultat.interruption = _message_erreur(erreur)
+                    break
+                try:
+                    exploree = _analyser_page(
+                        page,
+                        courant,
+                        profondeur,
+                        len(resultat.pages) + 1,
+                        options,
+                    )
+                except Exception as erreur:  # noqa: BLE001 - page suivante
+                    if _est_telechargement(erreur):
+                        resultat.ressources_non_explorees.append(
+                            {
+                                "url": courant,
+                                "raison": "ressource téléchargeable, non explorée",
+                            }
+                        )
+                    else:
+                        resultat.erreurs_navigation.append(
+                            {"url": courant, "erreur": _message_erreur(erreur)}
+                        )
+                    continue
+                finally:
+                    page.fermer()
+                resultat.pages.append(exploree)
+                if profondeur >= options.profondeur:
+                    continue
+                for lien in _liens_same_origine(exploree.liens, depart):
+                    if lien in vus:
+                        continue
+                    vus.add(lien)
+                    file.append((lien, profondeur + 1))
+    except Exception as erreur:  # noqa: BLE001 - le rapport partiel reste ecrit
+        resultat.interruption = _message_erreur(erreur)
     resultat.duree_ms = int((time.perf_counter() - debut) * 1000)
     return resultat
 
@@ -849,21 +886,31 @@ def rendre_markdown_exploration(rapport: dict[str, Any], chemin: Path) -> str:
         f"- Verification de propriete : "
         f"{_md((rapport.get('verification_propriete') or {}).get('methode', '?'))}",
         f"- Duree totale : {resume.get('duree_ms', 0)} ms",
-        "",
-        "## Resume",
-        "",
-        "| Indicateur | Valeur |",
-        "|---|---:|",
-        f"| Pages visitees | {resume.get('pages_visitees', 0)} |",
-        f"| Pages refusees par robots.txt | {resume.get('pages_refusees_robots', 0)} |",
-        f"| Pages non explorees | {resume.get('pages_non_explorees', 0)} |",
-        f"| Anomalies | {resume.get('anomalies', 0)} |",
-        "",
-        "## Pages",
-        "",
-        "| # | URL | Profondeur | Statut | Titre | Duree (ms) | Anomalies | Capture |",
-        "|---|---|---:|---:|---|---:|---:|---|",
     ]
+    if rapport.get("interruption"):
+        lignes.append(
+            f"- exploration interrompue : {_md(rapport['interruption'])}"
+        )
+    lignes.extend(
+        [
+            "",
+            "## Resume",
+            "",
+            "| Indicateur | Valeur |",
+            "|---|---:|",
+            f"| Pages visitees | {resume.get('pages_visitees', 0)} |",
+            f"| Pages refusees par robots.txt | {resume.get('pages_refusees_robots', 0)} |",
+            f"| Pages non explorees | {resume.get('pages_non_explorees', 0)} |",
+            f"| Ressources non explorees | {resume.get('ressources_non_explorees', 0)} |",
+            f"| Erreurs de navigation | {resume.get('erreurs_navigation', 0)} |",
+            f"| Anomalies | {resume.get('anomalies', 0)} |",
+            "",
+            "## Pages",
+            "",
+            "| # | URL | Profondeur | Statut | Titre | Duree (ms) | Anomalies | Capture |",
+            "|---|---|---:|---:|---|---:|---:|---|",
+        ]
+    )
     for index, page in enumerate(rapport.get("pages", []), start=1):
         capture = page.get("capture")
         lien_capture = (
@@ -941,6 +988,18 @@ def rendre_markdown_exploration(rapport: dict[str, Any], chemin: Path) -> str:
         lignes.extend(["", f"## {titre}", ""])
         valeurs = rapport.get(cle, [])
         lignes.extend([f"- {_md(valeur)}" for valeur in valeurs] or ["Aucune."])
+    lignes.extend(["", "## Ressources non explorees", ""])
+    ressources = [
+        f"- {_md(item.get('url', '?'))} : {_md(item.get('raison', ''))}"
+        for item in rapport.get("ressources_non_explorees", [])
+    ]
+    lignes.extend(ressources or ["Aucune."])
+    lignes.extend(["", "## Erreurs de navigation", ""])
+    erreurs = [
+        f"- {_md(item.get('url', '?'))} : {_md(item.get('erreur', ''))}"
+        for item in rapport.get("erreurs_navigation", [])
+    ]
+    lignes.extend(erreurs or ["Aucune."])
     return "\n".join(lignes) + "\n"
 
 
@@ -1019,6 +1078,22 @@ def rendre_html_exploration(rapport: dict[str, Any], chemin: Path) -> str:
         f"<li>{_html_texte(url)}</li>"
         for url in rapport.get("pages_non_explorees", [])
     ) or "<li>Aucune.</li>"
+    ressources_non_explorees = "".join(
+        f"<li>{_html_texte(item.get('url', '?'))} : "
+        f"{_html_texte(item.get('raison', ''))}</li>"
+        for item in rapport.get("ressources_non_explorees", [])
+    ) or "<li>Aucune.</li>"
+    erreurs_navigation = "".join(
+        f"<li>{_html_texte(item.get('url', '?'))} : "
+        f"{_html_texte(item.get('erreur', ''))}</li>"
+        for item in rapport.get("erreurs_navigation", [])
+    ) or "<li>Aucune.</li>"
+    interruption = (
+        f"<p><strong>exploration interrompue : "
+        f"{_html_texte(rapport['interruption'])}</strong></p>"
+        if rapport.get("interruption")
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="fr">
 <head>
@@ -1039,11 +1114,14 @@ th {{ background: #f3f4f6; }}
 Verification de propriete :
 {_html_texte((rapport.get('verification_propriete') or {}).get('methode', '?'))}<br>
 Duree totale : {resume.get('duree_ms', 0)} ms</p>
+{interruption}
 <h2>Resume</h2>
 <ul>
 <li>Pages visitees : {resume.get('pages_visitees', 0)}</li>
 <li>Pages refusees par robots.txt : {resume.get('pages_refusees_robots', 0)}</li>
 <li>Pages non explorees : {resume.get('pages_non_explorees', 0)}</li>
+<li>Ressources non explorees : {resume.get('ressources_non_explorees', 0)}</li>
+<li>Erreurs de navigation : {resume.get('erreurs_navigation', 0)}</li>
 <li>Anomalies : {resume.get('anomalies', 0)}</li>
 </ul>
 <h2>Pages</h2>
@@ -1069,6 +1147,8 @@ Duree totale : {resume.get('duree_ms', 0)} ms</p>
 </table>
 <h2>Pages refusees par robots.txt</h2><ul>{refusees}</ul>
 <h2>Pages non explorees</h2><ul>{non_explorees}</ul>
+<h2>Ressources non explorees</h2><ul>{ressources_non_explorees}</ul>
+<h2>Erreurs de navigation</h2><ul>{erreurs_navigation}</ul>
 </body>
 </html>
 """
