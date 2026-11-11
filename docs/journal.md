@@ -1500,6 +1500,85 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > la branche `exploration` est fusionnée dans `main`, le tag `v1.1.0` est créé et poussé, puis
 > le ZIP de livraison est régénéré avec ses contrôles de hash et de droits.
 
+### P11 - Robustesse des téléchargements et version `1.1.1`
+
+**Date** : 2026-11-11.
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_explorateur_local.py tests\test_explorateur_sans_playwright.py tests\test_cli.py tests\test_api_exploration.py -q
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check agent\explorateur.py agent\cli.py api\main.py tests\test_explorateur_local.py tests\test_explorateur_sans_playwright.py tests\test_cli.py tests\test_api_exploration.py
+.venv\Scripts\python -m mypy agent api ui
+.venv\Scripts\agent-qa.exe explorer https://the-internet.herokuapp.com/ --profondeur 2 --max-pages 100 --timeout-ms 30000 --delai 1 --max-liens-par-page 5 --sortie reports\explo\the-internet-max100
+```
+
+**Attendu** : un lien de téléchargement ne doit plus interrompre l'exploration ; les rapports
+doivent rester écrits en cas d'interruption ; un run complémentaire à `100` pages doit
+terminer avec un code de sortie `0`.
+
+**Obtenu** :
+
+```text
+Avant correctif : 4 tests ajoutés échouent (FFFF)
+Après correctif : 4 passed in 6.89s
+Tests ciblés : 35 passed, 1 warning in 18.25s
+Suite complète : 222 passed, 5 skipped, 1 warning
+Couverture : 91.07 %
+ruff : All checks passed!
+mypy : Success: no issues found in 24 source files
+
+The Internet, 20 pages : 20 pages, 19 anomalies, 60 144 ms, 20 captures
+The Internet, 100 pages : 100 pages, 55 anomalies, 311 242 ms, 100 captures
+Catégories 100 pages : contenu_inattendu 22, element_absent 2, erreur_http 29, page_cassee 2
+Ressources non explorées : 39
+Pages non explorées : 18
+Erreurs de navigation : 0
+Code de sortie : 0
+```
+
+- [x] Conforme pour la robustesse et les validations locales
+
+**Commentaire** :
+
+> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+> corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
+> en erreur et aucun rapport complet n'était écrit. Le lien est maintenant noté « ressource
+> téléchargeable, non explorée », la page suivante est traitée et un rapport partiel reste
+> écrit si une interruption survient. La CLI retourne `1` sur interruption, sinon `0`.
+
+> **Brouillon à relire par Adam.** Les deux runs The Internet sont conservés côte à côte. Le
+> second est un run complémentaire, il ne remplace pas la référence à `20` pages.
+
+| Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
+|---|---:|---:|---:|---:|---:|---:|
+| Référence, 20 pages | 20 | 19 | 60 144 ms | 20 | non mesuré | 62 |
+| Run complémentaire, limite relevée | 100 | 55 | 311 242 ms | 100 | 39 | 18 |
+
+> **Brouillon à relire par Adam.** Classement des `19` anomalies du run de référence :
+
+| Constat | Occurrences | Classement |
+|---|---:|---|
+| Lenteur de l'accueil (`6 621 ms`) | 1 | `(c)` non expliquée, probablement réseau |
+| `accessibility_issues` : `avatar.jpg` sans `alt` | 1 | `(a)` comportement voulu |
+| `basic_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue |
+| `broken_images` : deux ressources `404` | 2 | `(b)` couvert par `D16` |
+| `broken_images` : deux images cassées | 2 | `(b)` couvert par `D16` |
+| `broken_images` : trois images sans `alt` | 3 | `(c)` images réellement sans `alt`, non documentées |
+| `digest_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue |
+| `disappearing_elements` : quatre liens morts | 4 | `(a)` liens voulus par la démonstration |
+
+> **Brouillon à relire par Adam.** Total : `11 (a)`, `4 (b)` liées à `D16`, `4 (c)` non
+> expliquées. Aucun taux de précision global n'est calculé : la vérité terrain ne couvre que
+> `D16` et `D17`, et `D17` (`slow_external`) n'a pas été observé dans les runs à `20` et `100`
+> pages.
+
+> **Brouillon à relire par Adam.** Limites constatées : un `401` n'est pas distingué d'une
+> vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
+> `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
+> (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction. Après GO, la
+> branche sera fusionnée, la version passera à `1.1.1`, puis le tag, le build et l'installation
+> temporaire seront contrôlés.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |

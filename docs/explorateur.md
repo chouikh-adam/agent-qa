@@ -12,8 +12,9 @@
   être exploré.
 - L'exploration reste sur l'origine de départ : les liens externes sont ignorés.
 - Les fichiers `robots.txt` sont lus et les pages interdites sont refusées.
-- Aucun formulaire n'est soumis, aucun identifiant n'est utilisé, aucun téléchargement n'est
-  déclenché.
+- Aucun formulaire n'est soumis, aucun identifiant n'est utilisé. Les liens de téléchargement
+  sont reconnus comme « ressource téléchargeable, non explorée » et aucun fichier n'est
+  enregistré.
 - Le délai par défaut entre deux pages est de `1 s` ; il ne peut pas être négatif.
 - Les erreurs de ressources tierces sont conservées à part et ne gonflent pas le compteur
   d'anomalies.
@@ -103,9 +104,16 @@ Les ressources tierces en échec sont listées séparément dans
 `details.erreurs_console_ressources`. Elles restent visibles dans le rapport mais ne sont pas
 comptées comme anomalies du site exploré.
 
-## Résultats réels du 2026-11-09
+## Résultats réels
 
 ### The Internet
+
+> **Brouillon à relire par Adam.** Les résultats ci-dessous distinguent les comportements
+> voulus par le site, les anomalies couvertes par la vérité terrain et les constats non
+> expliqués. Aucun taux de précision n'est calculé : la vérité terrain ne couvre que `D16` et
+> `D17`.
+
+#### Run de référence, 20 pages
 
 ```text
 Pages visitées : 20
@@ -121,12 +129,68 @@ Captures : 20
 | `erreur_http` | 10 |
 | `lenteur` | 1 |
 
-Anomalies notables : accueil chargé en `6 621 ms` (seuil `6 000 ms`), images `asdf.jpg` et
-`hjkl.jpg` en `404`, images sans `alt`, pages `basic_auth` et `digest_auth` en `401`, titres
-absents, et quatre liens morts sur `disappearing_elements` (`/about/`, `/contact-us/`,
-`/portfolio/`, `/gallery/`). La première exécution comptait `309` anomalies, dont `143`
-requêtes Optimizely tierces et `147` erreurs console génériques ; le filtrage a ramené le
-compte à `19` sans modifier les seuils ni masquer les ressources tierces.
+#### Run complémentaire, limite relevée, 100 pages
+
+> **Brouillon à relire par Adam.** Ce second run porte la limite à `100` pages. Il est
+> complémentaire et ne remplace pas le run de référence à `20` pages.
+
+```text
+Statut : terminee
+Pages visitées : 100
+Anomalies : 55
+Durée : 311 242 ms
+Captures : 100
+Ressources non explorées : 39
+Pages non explorées : 18
+Erreurs de navigation : 0
+Code de sortie : 0
+```
+
+| Catégorie | Nombre |
+|---|---:|
+| `contenu_inattendu` | 22 |
+| `element_absent` | 2 |
+| `erreur_http` | 29 |
+| `page_cassee` | 2 |
+
+| Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
+|---|---:|---:|---:|---:|---:|---:|
+| Référence, 20 pages | 20 | 19 | 60 144 ms | 20 | non mesuré | 62 |
+| Run complémentaire, limite relevée | 100 | 55 | 311 242 ms | 100 | 39 | 18 |
+
+Le run à `100` pages a rencontré `39` liens de téléchargement. Ils sont listés dans
+`ressources_non_explorees` avec la raison « ressource téléchargeable, non explorée » et ne
+produisent aucune anomalie. Aucune erreur de navigation n'a interrompu ce run.
+
+#### Classement des 19 anomalies du run de référence
+
+> **Brouillon à relire par Adam.** Le classement ci-dessous reprend les `19` anomalies du run
+> de référence. Les catégories sont `(a)` comportement voulu par le site, `(b)` anomalie
+> attendue par la vérité terrain et `(c)` anomalie non expliquée.
+
+| Constat | Occurrences | Classement |
+|---|---:|---|
+| Lenteur de l'accueil (`6 621 ms`) | 1 | `(c)` lenteur réelle non expliquée, probablement liée au réseau |
+| `accessibility_issues` : `avatar.jpg` sans `alt` | 1 | `(a)` comportement voulu par le site |
+| `basic_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue par le site |
+| `broken_images` : ressources `asdf.jpg` et `hjkl.jpg` en `404` | 2 | `(b)` couvert par `D16` |
+| `broken_images` : images cassées `asdf.jpg` et `hjkl.jpg` | 2 | `(b)` couvert par `D16` |
+| `broken_images` : trois images sans `alt` | 3 | `(c)` images réellement sans `alt`, non documentées par la vérité terrain |
+| `digest_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue par le site |
+| `disappearing_elements` : quatre liens morts | 4 | `(a)` liens voulus par la page de démonstration |
+
+Total : `4` anomalies `(b)` liées à `D16`, `11` anomalies `(a)` voulues par le site et `4`
+anomalies `(c)` non expliquées, dont `3` images sans `alt` et `1` lenteur. `D16` est détecté
+conformément à sa définition. `D17` (`slow_external`) n'apparaît pas dans le run de référence
+et n'est pas évalué ici. Aucun taux de précision n'est revendiqué.
+
+#### Défaut corrigé
+
+> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+> corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
+> en erreur et aucun rapport complet n'était écrit. Désormais, le lien est noté comme
+> ressource téléchargeable non explorée, la page suivante est traitée et un rapport partiel
+> reste écrit si une interruption survient.
 
 ### UITestingPlayground
 
@@ -166,3 +230,17 @@ modification de l'application.
   rendu du navigateur au moment de l'exécution.
 - Les captures peuvent contenir des données affichées publiquement par le site ; aucun
   identifiant ni jeton n'est injecté par l'explorateur.
+
+> **Brouillon à relire par Adam.** Limites constatées pendant la validation 1.1.1 :
+
+- Les `401` de `basic_auth` et `digest_auth` ne sont pas distingués d'une vraie erreur HTTP :
+  ils restent comptés comme `erreur_http`.
+- Les défauts d'interaction de UITestingPlayground ne sont pas détectés, car l'explorateur
+  observe des pages et ne rejoue pas des actions.
+- `sentiment-app` n'expose qu'une page à l'explorateur Streamlit ; les autres vues ne sont pas
+  découvertes par les liens.
+- Quatre tests ont échoué une fois sous une charge de `100 %` CPU et `86,5 %` de RAM utilisée
+  (deux deadlines Hypothesis, un repli lent et une API indisponible). Ils passent en relance et
+  la suite complète est verte ; l'échec n'a pas été reproduit.
+- Aucun taux de précision global n'est calculé : la vérité terrain ne couvre que `D16` et
+  `D17`, et `D17` n'a pas été observé.

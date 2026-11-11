@@ -154,12 +154,21 @@ def creer_app(
         try:
             resultat = explorer(demande.url, options)
             rapport = explorateur.ecrire_rapport_exploration(resultat, dossier)
-            _maj_exploration(
-                identifiant,
-                statut="termine",
-                termine_le=_horodatage(),
-                rapport=rapport,
-            )
+            if resultat.interruption:
+                _maj_exploration(
+                    identifiant,
+                    statut="echoue",
+                    termine_le=_horodatage(),
+                    erreur=resultat.interruption,
+                    rapport=rapport,
+                )
+            else:
+                _maj_exploration(
+                    identifiant,
+                    statut="termine",
+                    termine_le=_horodatage(),
+                    rapport=rapport,
+                )
         except Exception as erreur:  # noqa: BLE001 - l'etat doit rester consultable
             _maj_exploration(
                 identifiant,

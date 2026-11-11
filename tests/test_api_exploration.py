@@ -74,6 +74,35 @@ def test_exploration_en_tache_et_rapport(tmp_path: Path) -> None:
     assert (dossier / "exploration.html").is_file()
 
 
+def test_interruption_ecrit_rapport_partiel_et_marque_echec(
+    tmp_path: Path,
+) -> None:
+    def faux_moteur(
+        url: str, options: explorateur.OptionsExploration
+    ) -> explorateur.ResultatExploration:
+        resultat = _resultat(url, options)
+        resultat.interruption = "RuntimeError: navigateur indisponible"
+        return resultat
+
+    app = creer_app(
+        {},
+        reports_dir=tmp_path,
+        moteur_exploration=faux_moteur,
+    )
+    with TestClient(app) as client:
+        creation = client.post(
+            "/explorations", json={"url": "https://exemple.test/"}
+        )
+        identifiant = creation.json()["id"]
+        lecture = client.get(f"/explorations/{identifiant}")
+
+    etat = lecture.json()
+    assert etat["statut"] == "echoue"
+    assert etat["erreur"] == "RuntimeError: navigateur indisponible"
+    assert etat["rapport"]["interruption"] == etat["erreur"]
+    assert (tmp_path / "explo" / identifiant / "exploration.json").is_file()
+
+
 @pytest.mark.parametrize(
     "url",
     [
