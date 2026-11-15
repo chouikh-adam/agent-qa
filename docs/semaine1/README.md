@@ -37,7 +37,7 @@ approbation.
 - [x] Échantillon réel dans `data/sample/`
 - [x] Schéma Mermaid et écrans visibles sur GitHub
 - [x] Issues GitHub créées pour les tâches du pipeline
-- [ ] Étiquette `semaine1-remis` posée sur le dernier commit
+- [x] Tag/étiquette `semaine1-remis` posé sur le dernier commit
 - [ ] Enseignant prévenu avec le lien public
 
 ## Fichiers
