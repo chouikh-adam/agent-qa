@@ -332,6 +332,8 @@ Graine      : 20261106
 > licence MIT, les URL, la taille, les empreintes SHA256 et la citation. Les labels servent
 > uniquement à vérifier l'équilibre de l'échantillon, pas de vérité terrain d'exactitude.
 
+Capture : non applicable pour ce téléchargement de données.
+
 ### T11 — Évaluation réelle sur Allociné, Sauce Demo et The Internet
 
 ```powershell
@@ -445,14 +447,16 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 ## Bilan du TP2
 
-> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés
-> (`100 %`) et `0/5` faux positif (`0 %`). Les durées des cinq contrôles sont de
-> `50 395 / 38 355 / 42 169 ms`, sous le seuil de 120 secondes, avec un p95 de
-> `22 780 / 12 233 / 12 732 ms`. La durée complète est de `130 064 / 123 855 / 139 660 ms`
-> parce qu'elle inclut D17 et les 500 appels Allociné ; elle est reportée séparément.
-> Les 500 avis Allociné produisent 500 réponses valides, dont 390 abstentions. Aucun seuil de
-> `agent/config.py` n'a été modifié et aucun résultat synthétique n'entre dans les métriques
-> officielles.
+> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés sur
+> 17 documentés et `0/5` faux positifs sur 5 contrôles sains à chaque run. Les durées des cinq
+> contrôles sont `21 294 / 18 561 / 17 652 ms` (médiane `18 561 ms`), sous le seuil de
+> 120 secondes, avec un p95 de `5 345 / 5 910 / 5 766 ms`. La durée complète est de
+> `84 148 / 79 655 / 78 908 ms` parce qu'elle inclut D17 et les 500 appels Allociné ; elle est
+> reportée séparément. Les valeurs antérieures `50 395 / 38 355 / 42 169 ms`,
+> `22 780 / 12 233 / 12 732 ms` et `130 064 / 123 855 / 139 660 ms` sont des mesures
+> historiques du TP2, conservées dans les rapports d'origine. Les 500 avis Allociné produisent
+> 500 réponses valides, dont 390 abstentions. Aucun seuil de `agent/config.py` n'a été modifié
+> et aucun résultat synthétique n'entre dans les métriques officielles.
 
 ## TP3 : API de l'agent (FastAPI)
 
@@ -1277,6 +1281,12 @@ graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `N
 > `demo-the-internet.png` proviennent de cette exécution. Mizane n'a pas été testé faute de
 > `MIZANE_USER` et `MIZANE_PASSWORD`.
 
+> **Brouillon à relire par Adam.** Les valeurs `S1` à `S6` ci-dessus sont celles du run historique
+> du `2026-11-06` (`1/6`). Le rapport actuel `reports/demo/sentiment-app.json`, généré le
+> `2026-11-16T21:30:57+00:00`, donne `3/6` conformes : `S1 49 ms`, `S2 7996 ms`, `S3 4936 ms`,
+> `S4 5529 ms`, `S5 6136 ms`, `S6 6465 ms` ; `S2`, `S5` et `S6` dépassent le seuil inchangé de
+> `6000 ms`.
+
 ![P6 : démonstration sentiment-app](captures/demo-sentiment-app.png)
 
 ![P6 : démonstration Sauce Demo](captures/demo-sauce-demo.png)
@@ -1322,6 +1332,8 @@ Liens locaux OK : README.md, docs/demo.md, docs/ajouter-une-cible.md, docs/tp2-e
 > Le contrôle de couverture de la CI (`--cov-fail-under=90`) mesure `82,94 %` après l'ajout
 > des modules génériques. Ce point n'est pas documenté comme un succès et aucun seuil n'a été
 > abaissé : il est transmis à la phase 8 pour être corrigé avant la livraison.
+
+Capture : non applicable pour cette livraison de documentation.
 
 ### P8 - Couverture, version `1.0.0` et livraison
 
@@ -1380,6 +1392,8 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > livrées. Après ce commit, la branche est fusionnée dans `main`, le tag `v1.0.0` est créé et
 > poussé avec `main`, puis le ZIP de livraison est régénéré avec ses contrôles de hash et de
 > droits.
+
+Capture : non applicable pour cette livraison de paquet.
 
 ### P9 - Explorateur de sites et validations réelles
 
@@ -1502,6 +1516,8 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > la branche `exploration` est fusionnée dans `main`, le tag `v1.1.0` est créé et poussé, puis
 > le ZIP de livraison est régénéré avec ses contrôles de hash et de droits.
 
+Capture : non applicable pour cette livraison de documentation et de paquet.
+
 ### P11 - Robustesse des téléchargements et version `1.1.1`
 
 **Date** : 2026-11-11.
@@ -1538,7 +1554,7 @@ Erreurs de navigation : 0
 Code de sortie : 0
 ```
 
-- [x] Conforme pour la robustesse et les validations locales
+- [ ] Non conforme pour la détection de `D17` en exploration : l'URL `/slow_external` n'a pas été visitée au run à 100 pages ; la robustesse des téléchargements et les validations locales restent conformes.
 
 **Commentaire** :
 
@@ -1583,6 +1599,8 @@ D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https:/
 > branche a été fusionnée et la version est passée à `1.1.1` ; le tag, le build et
 > l'installation temporaire sont contrôlés ensuite.
 
+Capture : voir les captures du run dans `reports/explo/the-internet-max100/`.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
@@ -1595,10 +1613,36 @@ D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https:/
 | `.venv\Scripts\python -m streamlit run ui/app.py` | `use_container_width` est déprécié | Streamlit 1.67.0 demande le nouveau paramètre de largeur. | Remplacement par `width="stretch"` dans `ui/app.py`, puis recapture des quatre écrans. |
 | `icacls ... /grant "$env:USERNAME:(OI)(CI)F"` | `Paramètre non valide «(OI)(CI)F»` | PowerShell interprète mal la variable suivie de deux-points. | Utilisation de `"$($env:USERNAME):(OI)(CI)F"` ; les droits sont appliqués à tous les fichiers. |
 | `agent-qa explorer https://uitestingplayground.com/` | `Page.goto: net::ERR_CERT_COMMON_NAME_INVALID` | Le certificat présenté ne correspond pas au nom d'hôte demandé depuis cet environnement ; `urllib` et `curl` échouent aussi. | L'échec HTTPS reste documenté ; l'exploration réelle utilise `http://uitestingplayground.com/`, qui répond `200`, sans option d'ignorance TLS. |
+| `.venv\Scripts\python -m pytest --cov` | `DeadlineExceeded` : `267,61 ms` mesurés contre `200 ms` | La durée des deux tests Hypothesis dépend de la charge machine ; la relance isolée passe en `5,44 s`. | `@settings(deadline=None)` ajouté uniquement à `test_valider_scenario_refuse_identifiant_vide` et `test_valider_scenario_refuse_duree_non_positive` ; aucun seuil applicatif modifié. |
+| `.venv\Scripts\agent-qa.exe explorer ... --max-pages 100` | `D17` non détecté | L'URL `/slow_external` n'est dans aucun lien découvert ; seules `/slow` et `/slow_api` ont été visitées. | Diagnostic écrit dans `docs/explorateur.md` et dans le bloc P11 ; aucun nouveau passage sur un site tiers. |
+| `.venv\Scripts\pytest tests\test_explorateur_local.py` | `Page.goto: Download is starting` avant v1.1.1 | Un lien de téléchargement interrompait l'exploration et empêchait le rapport complet. | Correctif fusionné en v1.1.1 : lien classé « ressource téléchargeable, non explorée », exploration poursuivie, rapport partiel conservé. |
+| `gh run list --limit 5` | `5 × startup_failure`, `0 s` | GitHub indique « This run likely failed because of a workflow file issue. » ; aucun log n'est téléchargé, la facturation n'est pas établie. | Les contrôles locaux `pytest`, `ruff`, `mypy` et `pre-commit` sont exécutés et documentés ; la CI distante reste non exécutable depuis cet environnement. |
 
 ## Bilan du TP1
 
 > **Brouillon à relire par Adam.** Le dépôt `agent-qa` est initialisé avec l'environnement Python 3.12, Playwright 1.62.0 et Chromium 1234 déjà présent. Les trois fiches de cadrage, les tests de structure, le smoke test réel et la capture Streamlit sont en place, avec `20 passed`, `ruff` et `mypy` sans remarque.
+
+## Bilan du TP3
+
+> **Brouillon à relire par Adam.** Les tests de l'API donnent `9 passed` ; les appels réels donnent `GET /health` en HTTP `200`, `POST /runs` en HTTP `202`, `GET /runs/run-0001` en HTTP `200` et `S1` conforme en `101 ms`. La capture réelle de `/docs` fait `41 973` octets. La suite complète donne `74 passed, 2 skipped, 1 warning in 41.08s`, `ruff` sans remarque et `mypy` sans erreur sur `12` fichiers.
+
+## Bilan du TP4
+
+> **Brouillon à relire par Adam.** Les tests de limites donnent `19 passed, 1 warning in 24.06s`. La couverture mesurée au TP4 est `92 %` sur `1 053` instructions avec `87` manquées, pour `108 passed, 2 skipped, 1 warning in 76.23s` (valeur historique ; valeur actuelle `91,07 %`). Sur trois runs, le seuil absolu produit `5` faux positifs par run et le seuil relatif `0` faux positif par run, avec des durées de `42 934 / 40 363 / 40 605 ms` en absolu et `38 970 / 37 184 / 37 505 ms` en relatif. Les seuils `2000 ms`, `6000 ms` et le facteur `3.0` restent ceux du cadrage.
+
+## Bilan du TP5
+
+> **Brouillon à relire par Adam.** Les tests du client et des fonctions Streamlit donnent `11 passed in 1.12s`. Les quatre captures Playwright font `63 828`, `48 645`, `80 055` et `72 669` octets. Le run réel depuis l'interface contient `6` scénarios, `3` conformes et `3` anomalies, avec des durées de `176 / 13 789 / 10 550 / 8 515 / 5 371 / 5 214 ms`. La suite complète donne `119 passed, 2 skipped, 1 warning in 56.44s` et une couverture de `92 %` au TP5 (valeur historique ; valeur actuelle `91,07 %`).
+
+## Bilan du TP6
+
+> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés sur `17` documentés et `0/5` faux positifs sur `5` contrôles sains à chaque run ; les durées des contrôles sont `21 294 / 18 561 / 17 652 ms`, le p95 `5 345 / 5 910 / 5 766 ms` et la durée complète `84 148 / 79 655 / 78 908 ms`. La démo actuelle `reports/demo/sentiment-app.json` donne `3/6` conformes, avec `S2 7996 ms`, `S5 6136 ms` et `S6 6465 ms` au-dessus du seuil inchangé de `6000 ms` ; le run historique du `2026-11-06` était à `1/6`. La suite complète est à `222 passed, 5 skipped` avec une couverture de `91,07 %`.
+
+## Contrôle de conformité du journal et des chiffres
+
+> **Brouillon à relire par Adam.** Les `43` cases initiales du journal ont été revérifiées : `42` restent `[x]`, la case P11 est repassée `[ ]` parce que `D17` n'a pas été détecté par l'explorateur au run à 100 pages. Les blocs T10, T11, P7, P8, P10 et P11 ont reçu le champ capture manquant ; `13` liens d'images ont été contrôlés, avec `0` lien cassé. La section « Difficultés rencontrées » est à jour avec la charge machine et les deadlines Hypothesis, le lien de téléchargement corrigé en v1.1.1, la CI GitHub Actions en `startup_failure` et l'absence de HTTPS valide sur UITestingPlayground.
+>
+> Écarts de chiffres corrigés : `docs/tp6-livraison.md` (`92 %` qualifié « valeur historique au TP6 » et `91,07 %` ajouté), `docs/tp4-qualite.md` et `docs/tp5-interface.md` (`92 %` qualifié historique), Bilan TP2 du journal (durées finales remplacées par `21 294 / 18 561 / 17 652 ms`, p95 `5 345 / 5 910 / 5 766 ms`, évaluation `84 148 / 79 655 / 78 908 ms`), bloc P6 (démo actuelle `3/6` ajoutée à côté du run historique `1/6`). `README.md` affiche déjà la version `1.1.1`, `222 passed, 5 skipped`, `91,07 %` et les trois runs de `reports/metrics.json` : aucun écart restant relevé.
 
 ## Usage d'outils d'IA
 

@@ -46,6 +46,8 @@ Le TP2 ajoute deux cibles externes en lecture seule : Sauce Demo (`https://www.s
 
 L'approche est vérifiable : chaque scénario a une action et un résultat attendu explicites. Elle ne demande aucune donnée étiquetée pour entraîner un modèle et son coût par exécution est nul, hors temps machine. Playwright permet de reproduire le parcours d'un utilisateur réel, y compris les captures d'écran.
 
+> **Brouillon à relire par Adam.** Trois critères du cadrage justifient l'approche retenue : la vérifiabilité (action et résultat attendu explicites pour chaque scénario), le coût par exécution (nul hors temps machine) et la reproductibilité (les mêmes scénarios sont rejoués par la CLI et les trois runs d'évaluation donnent les mêmes verdicts).
+
 ### Périmètre
 
 > **Brouillon à relire par Adam.**
@@ -109,11 +111,15 @@ Un scénario nominal est accepté si toutes ses assertions passent et si sa dur�
 
 Le jeu d'évaluation officiel du TP2 contient 17 défauts visibles, documentés dans le code officiel de Sauce Demo et de The Internet et vérifiés sur les sites publics : images cassées, tri inactif, ajout ou retrait sans effet, checkout écrasé, lien décalé, alertes JavaScript, description absente, prix et alignements anormaux, bouton checkout cassé, inventaire ralenti, endpoint lent en erreur. Les fichiers et lignes de référence sont dans `data/verite_terrain.json`. Le seuil cible est d'au moins 90 % des défauts réellement testés détectés. Un défaut indisponible n'entre pas au dénominateur et est signalé séparément.
 
+> **Brouillon à relire par Adam.** Résultat obtenu — évaluation, échantillon de 3 runs : `17/17`, `17/17`, `17/17` défauts détectés sur 17 documentés (`reports/metrics.json`) ; atteint. Résultat obtenu — exploration The Internet : `D16` détecté dans le run de référence à 20 pages (4 anomalies classées `(b)`) ; `D17` non détecté par l'explorateur au run à 100 pages ; cause : l'URL `/slow_external` n'apparaît dans aucun lien découvert dans `reports/explo/the-internet-max100/exploration.json` ; non atteint pour `D17` en exploration.
+
 ### Taux de faux positifs
 
 > **Brouillon à relire par Adam.**
 
 Cinq contrôles sains sont rejoués à chaque run, soit 15 exécutions sur trois runs : inventaire et tri Sauce Demo, panier et checkout Sauce Demo, accueil The Internet, contrat API sur 500 avis Allociné et contrat UI sur un avis Allociné. Le seuil cible est un taux de faux positifs inférieur ou égal à 10 %. Un faux positif est une anomalie signalée alors que le contrôle sain et la cible sont conformes.
+
+> **Brouillon à relire par Adam.** Résultat obtenu — échantillon de 3 runs, 5 contrôles sains par run : `0/5`, `0/5`, `0/5` contrôles signalés à tort, soit `0/15` sur 15 exécutions (`reports/metrics.json`) ; atteint.
 
 ### Durée d'exécution
 
@@ -121,11 +127,15 @@ Cinq contrôles sains sont rejoués à chaque run, soit 15 exécutions sur trois
 
 La durée de référence est la somme des cinq contrôles sains d'un run, captures comprises. Le seuil cible est de 120 secondes au maximum pour ces contrôles, avec un 95e centile inférieur ou égal à 25 secondes. Le seuil indicatif de 20 secondes par contrôle n'est pas automatisé et un dépassement est reporté dans les limites. La durée de l'évaluation complète, qui inclut les 17 défauts et l'endpoint volontairement lent, est mesurée et reportée séparément ; elle n'entre pas dans le seuil de 120 secondes. Les temps de démarrage de `sentiment-app` sont mesurés séparément.
 
+> **Brouillon à relire par Adam.** Résultat obtenu — échantillon de 3 runs (`reports/metrics.json`) : durée des cinq contrôles `21 294 / 18 561 / 17 652 ms` (médiane `18 561 ms`, maximum `21 294 ms` ≤ `120 000 ms`) et p95 `5 345 / 5 910 / 5 766 ms` (maximum `5 910 ms` ≤ `25 000 ms`) ; atteint. Durée complète reportée séparément : `84 148 / 79 655 / 78 908 ms`.
+
 ### Seuils d'acceptation
 
 > **Brouillon à relire par Adam.**
 
 La livraison est acceptée si le taux de détection est supérieur ou égal à 90 %, le taux de faux positifs inférieur ou égal à 10 % et la durée des contrôles sains inférieure ou égale à 120 secondes. Trois exécutions consécutives doivent donner les mêmes verdicts sur les défauts et les contrôles. Un seul échec de reproductibilité bloque l'acceptation.
+
+> **Brouillon à relire par Adam.** Résultat obtenu — échantillon de 3 runs consécutifs : `17/17` défauts et `0/5` faux positifs identiques à chaque run (`reports/metrics.json`) ; atteint pour les verdicts d'évaluation. Un échec intermittent de deadline Hypothesis dans la suite pytest a été observé sous charge puis corrigé sans modifier les seuils applicatifs ; l'écart est documenté dans `docs/journal.md` et les deux exécutions finales sont enregistrées au bloc P12.
 
 ### Méthode de mesure
 
