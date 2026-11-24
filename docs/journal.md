@@ -1601,6 +1601,38 @@ D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https:/
 
 Capture : voir les captures du run dans `reports/explo/the-internet-max100/`.
 
+### P12 - Qualité finale et reproductibilité
+
+```powershell
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing --cov-fail-under=90 -q
+.venv\Scripts\python -m pytest --cov=agent --cov=api --cov-report=term-missing --cov-fail-under=90 -q
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m mypy agent api ui
+$env:PATH = "$PWD\.venv\Scripts;$env:PATH"
+pre-commit run --all-files
+```
+
+**Attendu** : deux exécutions consécutives de la suite complète sans échec, couverture au moins égale à `90 %` sans modifier le seuil, aucune remarque de ruff, aucune erreur de typage et les hooks pre-commit au vert.
+
+**Obtenu** :
+
+```text
+Exécution 1 : 222 passed, 5 skipped, 1 warning in 96.33s (0:01:36)
+Exécution 2 : 222 passed, 5 skipped, 1 warning in 97.17s (0:01:37)
+Couverture : 91,07 % (2854 instructions, 255 manquées), seuil 90 % inchangé
+ruff : All checks passed!
+mypy : Success: no issues found in 24 source files
+pre-commit : ruff Passed ; mypy Passed
+```
+
+- [x] Conforme
+
+**Commentaire** :
+
+Les deux deadlines Hypothesis à l'origine de l'échec intermittent observé sous charge ont été désactivées uniquement pour les deux tests concernés ; les seuils applicatifs restent inchangés. Les deux exécutions consécutives donnent les mêmes compteurs et la même couverture.
+
+Capture : non applicable pour ces contrôles en ligne de commande.
+
 ## Difficultés rencontrées
 
 | Commande | Message | Cause | Solution |
