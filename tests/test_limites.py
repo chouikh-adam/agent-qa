@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from agent import calibration, checks, config, latence, runner, scenarios
@@ -176,6 +176,7 @@ def test_valider_scenario_refuse_les_non_objets(valeur: Any) -> None:
         scenarios.valider_scenario(valeur)
 
 
+@settings(deadline=None)  # deadline désactivée : la durée mesurée dépend de la charge machine (échecs de 250 à 268 ms observés contre 200 ms, réussite isolée en 5 s)
 @given(st.text(alphabet=" \t\r\n", min_size=0, max_size=20))
 def test_valider_scenario_refuse_identifiant_vide(identifiant: str) -> None:
     scenario = _scenario_api()
@@ -192,6 +193,7 @@ def test_valider_scenario_refuse_nom_vide(nom: str) -> None:
         scenarios.valider_scenario(scenario)
 
 
+@settings(deadline=None)  # deadline désactivée : la durée mesurée dépend de la charge machine (échecs de 250 à 268 ms observés contre 200 ms, réussite isolée en 5 s)
 @given(st.integers(max_value=0))
 def test_valider_scenario_refuse_duree_non_positive(duree: int) -> None:
     scenario = _scenario_api()

@@ -127,7 +127,7 @@ Réponse réelle de `GET /health` :
 | Contrôle | Résultat |
 |---|---|
 | Suite complète | `123 passed, 2 skipped, 1 warning in 70.18s` |
-| Couverture `agent/` + `api/` | `92 %` (`1138` instructions, `93` manquées) |
+| Couverture `agent/` + `api/` | `92 %` (`1138` instructions, `93` manquées) — valeur historique au TP6 ; valeur actuelle : `91,07 %` (`2854` instructions, `255` manquées) |
 | Couverture `agent/cli.py` | `95 %` |
 | `ruff check .` | `All checks passed!` |
 | `mypy agent api ui` | `Success: no issues found in 18 source files` |

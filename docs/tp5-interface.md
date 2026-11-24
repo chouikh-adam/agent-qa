@@ -104,8 +104,9 @@ All checks passed!
 Success: no issues found in 17 source files
 ```
 
-La couverture de `92 %` porte sur `agent/` et `api/`, comme au TP4. Les tests de l'interface
-sont exécutés, mais `ui/` n'entre pas dans le calcul de couverture de la CI.
+La couverture de `92 %` au TP5 (valeur historique), contre `91,07 %` actuellement, porte sur
+`agent/` et `api/`, comme au TP4. Les tests de l'interface sont exécutés, mais `ui/` n'entre pas
+dans le calcul de couverture de la CI.
 
 ## Captures réelles
 

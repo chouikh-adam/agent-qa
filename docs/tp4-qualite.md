@@ -72,8 +72,9 @@ TOTAL                   1053     87    92%
 108 passed, 2 skipped, 1 warning in 76.23s (0:01:16)
 ```
 
-La couverture totale est de `92 %`, au-dessus du seuil demandé de `90 %`. Les deux tests
-réseau restent ignorés sans `TP2_RESEAU=1`.
+La couverture totale est de `92 %` (valeur historique au TP4), au-dessus du seuil demandé de
+`90 %`. La valeur actuelle est de `91,07 %`. Les deux tests réseau restent ignorés sans
+`TP2_RESEAU=1`.
 
 ## Seuil relatif
 
@@ -163,5 +164,6 @@ elle-même lente, la référence augmente et le seuil aussi. Cette limite est ex
 - La référence est le maximum de cinq mesures ; elle peut être plus élevée qu'une médiane.
   Le facteur `3.0` et la borne `max_duration_ms` encadrent le résultat.
 - Aucun seuil n'a été choisi après lecture des résultats pour forcer la conformité.
-- La couverture totale est de `92 %` ; `agent/runner.py` reste à `69 %`, principalement sur
-  les branches UI non exécutées par les tests unitaires.
+- La couverture totale était de `92 %` au TP4 (valeur historique), contre `91,07 %` actuellement ;
+  `agent/runner.py` reste à `69 %`, principalement sur les branches UI non exécutées par les tests
+  unitaires.

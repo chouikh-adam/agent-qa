@@ -616,8 +616,9 @@ TOTAL                   1053     87    92%
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La couverture est de `92 %` sur `agent/` et `api/`.
-> Les fichiers les moins couverts sont `agent/runner.py` (`69 %`) et
+> **Brouillon à relire par Adam.** La couverture est de `92 %` sur `agent/` et `api/` (valeur
+> historique au TP4 ; valeur actuelle : `91,07 %`). Les fichiers les moins couverts sont
+> `agent/runner.py` (`69 %`) et
 > `agent/calibration.py` (`78 %`). Le détail est dans `docs/tp4-qualite.md`.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -789,8 +790,9 @@ $env:PATH = "$PWD\.venv\Scripts;$env:PATH"
 .venv\Scripts\pre-commit run --all-files
 ```
 
-**Attendu** : la suite complète passe, la couverture reste à `92 %` ou plus, et les hooks
-`ruff` et `mypy` passent avec les nouveaux modules `ui/`.
+**Attendu** : la suite complète passe, la couverture reste à `92 %` ou plus (valeur historique
+au TP5 ; seuil réel appliqué : `90 %`), et les hooks `ruff` et `mypy` passent avec les nouveaux
+modules `ui/`.
 
 **Obtenu** :
 
@@ -1571,6 +1573,8 @@ Code de sortie : 0
 > expliquées. Aucun taux de précision global n'est calculé : la vérité terrain ne couvre que
 > `D16` et `D17`, et `D17` (`slow_external`) n'a pas été observé dans les runs à `20` et `100`
 > pages.
+
+D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https://the-internet.herokuapp.com/slow_external` n'apparaît dans aucun lien découvert (0 occurrence dans `exploration.json`), donc aucune page ni requête correspondante n'a été visitée, avec aucun temps ni code HTTP mesurés pour D17 ; seules `/slow` (450 ms, statut 200) et `/slow_api` (331 ms, statut 200) ont été visitées en profondeur 1, et ni le délai de 30 000 ms, ni la limite de 5 liens par page, ni l'ordre de parcours n'ont écarté une occurrence existante.
 
 > **Brouillon à relire par Adam.** Limites constatées : un `401` n'est pas distingué d'une
 > vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;

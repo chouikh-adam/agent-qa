@@ -162,6 +162,8 @@ Le run à `100` pages a rencontré `39` liens de téléchargement. Ils sont list
 `ressources_non_explorees` avec la raison « ressource téléchargeable, non explorée » et ne
 produisent aucune anomalie. Aucune erreur de navigation n'a interrompu ce run.
 
+D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https://the-internet.herokuapp.com/slow_external` n'apparaît dans aucun lien découvert (0 occurrence dans `exploration.json`), donc aucune page ni requête correspondante n'a été visitée, avec aucun temps ni code HTTP mesurés pour D17 ; seules `/slow` (450 ms, statut 200) et `/slow_api` (331 ms, statut 200) ont été visitées en profondeur 1, et ni le délai de 30 000 ms, ni la limite de 5 liens par page, ni l'ordre de parcours n'ont écarté une occurrence existante.
+
 #### Classement des 19 anomalies du run de référence
 
 > **Brouillon à relire par Adam.** Le classement ci-dessous reprend les `19` anomalies du run
