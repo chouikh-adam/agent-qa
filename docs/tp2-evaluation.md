@@ -1,11 +1,12 @@
 # TP2 — Évaluation de l'agent QA sur des données et des cibles réelles
+> ----
+
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
 **Statut du document** : brouillon à relire par Adam.
 **Date de l'évaluation** : 2026-11-08.
 
-> **Brouillon à relire par Adam.**
 
 ## Objectif
 

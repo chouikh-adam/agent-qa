@@ -1,6 +1,8 @@
 # Explorateur de sites
+> ----
 
-> **Brouillon à relire par Adam.** Cette fonction complète les scénarios déclaratifs : elle
+
+Cette fonction complète les scénarios déclaratifs : elle
 > parcourt un site autorisé en lecture seule, détecte les anomalies visibles et écrit un rapport
 > JSON, Markdown et HTML avec une capture par page.
 
@@ -108,7 +110,7 @@ comptées comme anomalies du site exploré.
 
 ### The Internet
 
-> **Brouillon à relire par Adam.** Les résultats ci-dessous distinguent les comportements
+Les résultats ci-dessous distinguent les comportements
 > voulus par le site, les anomalies couvertes par la vérité terrain et les constats non
 > expliqués. Aucun taux de précision n'est calculé : la vérité terrain ne couvre que `D16` et
 > `D17`.
@@ -131,7 +133,7 @@ Captures : 20
 
 #### Run complémentaire, limite relevée, 100 pages
 
-> **Brouillon à relire par Adam.** Ce second run porte la limite à `100` pages. Il est
+Ce second run porte la limite à `100` pages. Il est
 > complémentaire et ne remplace pas le run de référence à `20` pages.
 
 ```text
@@ -166,7 +168,7 @@ D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https:/
 
 #### Classement des 19 anomalies du run de référence
 
-> **Brouillon à relire par Adam.** Le classement ci-dessous reprend les `19` anomalies du run
+Le classement ci-dessous reprend les `19` anomalies du run
 > de référence. Les catégories sont `(a)` comportement voulu par le site, `(b)` anomalie
 > attendue par la vérité terrain et `(c)` anomalie non expliquée.
 
@@ -188,7 +190,7 @@ et n'est pas évalué ici. Aucun taux de précision n'est revendiqué.
 
 #### Défaut corrigé
 
-> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+L'exploration s'arrêtait sur un lien de téléchargement ;
 > corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
 > en erreur et aucun rapport complet n'était écrit. Désormais, le lien est noté comme
 > ressource téléchargeable non explorée, la page suivante est traitée et un rapport partiel
@@ -233,7 +235,7 @@ modification de l'application.
 - Les captures peuvent contenir des données affichées publiquement par le site ; aucun
   identifiant ni jeton n'est injecté par l'explorateur.
 
-> **Brouillon à relire par Adam.** Limites constatées pendant la validation 1.1.1 :
+Limites constatées pendant la validation 1.1.1 :
 
 - Les `401` de `basic_auth` et `digest_auth` ne sont pas distingués d'une vraie erreur HTTP :
   ils restent comptés comme `erreur_http`.

@@ -1,4 +1,6 @@
 # agent-qa
+> ----
+
 
 Agent QA logiciel générique : il rejoue des scénarios utilisateurs avec Playwright, vérifie
 des contrats API, détecte les anomalies, prend des captures d'écran et produit des rapports
@@ -11,7 +13,7 @@ Version livrée : `1.1.1`.
 
 Fiche de cadrage du projet : [`Chouikh_Projet13.md`](Chouikh_Projet13.md).
 
-> **Brouillon à relire par Adam.** Ce README décrit l'outil générique ; les documents de
+Ce README décrit l'outil générique ; les documents de
 > suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).
 
 ## Fonctionnalités
@@ -91,7 +93,7 @@ règles, les limites et les résultats réels sont dans
 
 ### Résultats et limites de l'exploration
 
-> **Brouillon à relire par Adam.** Les deux runs ci-dessous sont conservés côte à côte. Le
+Les deux runs ci-dessous sont conservés côte à côte. Le
 > second est un run complémentaire, il ne remplace pas la référence à `20` pages.
 
 | Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
@@ -104,7 +106,7 @@ Le run à `100` pages se termine avec `0` erreur de navigation. Anomalies par ca
 `39` liens de téléchargement sont notés « ressource téléchargeable, non explorée » et aucun
 fichier n'est enregistré.
 
-> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+L'exploration s'arrêtait sur un lien de téléchargement ;
 > corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la CLI sortait en
 > erreur et aucun rapport complet n'était écrit. L'outil poursuit maintenant l'exploration et
 > écrit un rapport partiel en cas d'interruption.
@@ -126,7 +128,7 @@ Total : `11 (a)`, `4 (b)` liées à `D16`, `4 (c)` non expliquées. Aucun taux d
 global n'est calculé : la vérité terrain ne couvre que `D16` et `D17`, et `D17` n'a pas été
 observé.
 
-> **Brouillon à relire par Adam.** Limites constatées : un `401` n'est pas distingué d'une
+Limites constatées : un `401` n'est pas distingué d'une
 > vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
 > `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
 > (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction.
@@ -236,7 +238,7 @@ Le workflow CI exécute les tests, `ruff`, `mypy agent api ui` et une couverture
 
 Dernière validation locale de référence :
 
-> **Brouillon à relire par Adam.** Résultats de la validation du correctif.
+Résultats de la validation du correctif.
 
 | Contrôle | Résultat |
 |---|---|

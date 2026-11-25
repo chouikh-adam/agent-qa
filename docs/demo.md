@@ -1,6 +1,8 @@
 # Démonstration des trois cibles
+> ----
 
-> **Brouillon à relire par Adam.** Cette procédure exécute de vraies applications et de vrais
+
+Cette procédure exécute de vraies applications et de vrais
 > sites publics. Les durées et les anomalies observées sont conservées telles quelles.
 
 La démonstration de référence a été exécutée le 2026-11-08. Elle couvre `sentiment-app`,

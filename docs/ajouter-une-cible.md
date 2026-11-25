@@ -1,6 +1,8 @@
 # Ajouter une cible
+> ----
 
-> **Brouillon à relire par Adam.** Ce guide décrit la procédure utilisée pour les trois cibles
+
+Ce guide décrit la procédure utilisée pour les trois cibles
 > livrées. Il ne crée aucune cible ni aucun secret à votre place.
 
 Une cible est une application décrite par un fichier JSON dans `cibles/` et par un dossier de

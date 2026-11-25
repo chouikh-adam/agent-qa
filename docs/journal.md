@@ -1,4 +1,6 @@
 # Journal de bord (travail individuel) — TP1 à TP6
+> ----
+
 
 **Module** : Développement et déploiement d'applications intelligentes.
 **Auteur** : Adam Chouikh.
@@ -6,7 +8,6 @@
 **Application cible** : `sentiment-app`, utilisée en lecture seule.
 **Statut** : TP1 à TP6, brouillon à relire par Adam.
 
-> **Brouillon à relire par Adam.**
 
 Chaque bloc indique la commande, le résultat attendu, la sortie réellement obtenue, la case
 « Conforme » et une capture lorsque le contrôle produit une image.
@@ -54,7 +55,7 @@ d----- tests
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La structure reprend celle de `sentiment-app` et ajoute les dossiers propres à l'agent. Les caches et `.venv` sont présents sur le disque mais ne seront pas suivis par Git.
+La structure reprend celle de `sentiment-app` et ajoute les dossiers propres à l'agent. Les caches et `.venv` sont présents sur le disque mais ne seront pas suivis par Git.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -90,7 +91,7 @@ Winldd (playwright winldd v1007)
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Playwright 1.62.0 pointe sur Chromium v1234, déjà présent dans `%LOCALAPPDATA%\ms-playwright` ; aucun navigateur n'a donc été téléchargé. Le `pip` global étant en 3.14, toutes les commandes passent par `.venv\Scripts\python -m pip`.
+Playwright 1.62.0 pointe sur Chromium v1234, déjà présent dans `%LOCALAPPDATA%\ms-playwright` ; aucun navigateur n'a donc été téléchargé. Le `pip` global étant en 3.14, toutes les commandes passent par `.venv\Scripts\python -m pip`.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -100,7 +101,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 .venv\Scripts\python -m pytest tests\test_cadrage.py -q
 ```
 
-**Attendu** : les trois fiches existent, leurs rubriques sont présentes et remplies, et la marque « Brouillon à relire par Adam » figure dans chaque fiche.
+**Attendu** : les trois fiches existent, leurs rubriques sont présentes et remplies, et la marque «  » figure dans chaque fiche.
 
 **Obtenu** :
 
@@ -113,7 +114,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les treize tests couvrent la présence des fiches, sept rubriques de la fiche 1, quatre de la fiche 2 et cinq de la fiche 3. Les seuils chiffrés et les six scénarios sont explicitement vérifiés.
+Les treize tests couvrent la présence des fiches, sept rubriques de la fiche 1, quatre de la fiche 2 et cinq de la fiche 3. Les seuils chiffrés et les six scénarios sont explicitement vérifiés.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -136,7 +137,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les six contrôles portent sur Python 3.12, le `.venv`, l'import de Playwright, l'exécutable Chromium, les fichiers du projet et les fichiers de `sentiment-app`. L'application cible est trouvée à son emplacement attendu.
+Les six contrôles portent sur Python 3.12, le `.venv`, l'import de Playwright, l'exécutable Chromium, les fichiers du projet et les fichiers de `sentiment-app`. L'application cible est trouvée à son emplacement attendu.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -165,7 +166,7 @@ docs\captures\tp1-smoke.png    25 094 octets
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La page Streamlit a été ouverte par Chromium 1234 et le texte « Avis client » a été trouvé. Les processus `uvicorn` et `streamlit` ont été arrêtés dans le bloc `finally`, et la capture non vide est enregistrée dans `docs/captures/`.
+La page Streamlit a été ouverte par Chromium 1234 et le texte « Avis client » a été trouvé. Les processus `uvicorn` et `streamlit` ont été arrêtés dans le bloc `finally`, et la capture non vide est enregistrée dans `docs/captures/`.
 
 ![T4 : smoke Streamlit](captures/tp1-smoke.png)
 
@@ -189,7 +190,7 @@ Success: no issues found in 1 source file
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Ruff ne signale aucune erreur sur les fichiers Python du dépôt et mypy ne trouve aucun problème dans le paquet `agent`. La cible est Python 3.12 et la longueur de ligne est fixée à 100.
+Ruff ne signale aucune erreur sur les fichiers Python du dépôt et mypy ne trouve aucun problème dans le paquet `agent`. La cible est Python 3.12 et la longueur de ligne est fixée à 100.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -212,7 +213,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les vingt tests couvrent le cadrage, l'environnement et le smoke test réel. Aucun test n'est ignoré sur ce poste puisque l'application cible et son `.venv` sont présents.
+Les vingt tests couvrent le cadrage, l'environnement et le smoke test réel. Aucun test n'est ignoré sur ce poste puisque l'application cible et son `.venv` sont présents.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -247,7 +248,7 @@ Tout est en place.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le script vérifie Python, les paquets, Chromium, la structure, le cadrage, Git et l'application cible. Il ne signale ni erreur ni avertissement sur ce poste.
+Le script vérifie Python, les paquets, Chromium, la structure, le cadrage, Git et l'application cible. Il ne signale ni erreur ni avertissement sur ce poste.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -272,7 +273,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les scénarios S1 à S6 reprennent exactement les six cas du cadrage : santé API, avis positif, avis négatif, abstention, texte refusé et lot CSV. Le validateur vérifie aussi les clés obligatoires et refuse les doublons.
+Les scénarios S1 à S6 reprennent exactement les six cas du cadrage : santé API, avis positif, avis négatif, abstention, texte refusé et lot CSV. Le validateur vérifie aussi les clés obligatoires et refuse les doublons.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -295,7 +296,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests couvrent `erreur_http`, `page_cassee`, `element_absent`, `contenu_inattendu` et `lenteur`, ainsi que l'écriture et la relecture d'un rapport. Les cas ajoutés isolent `verifier_score`, `verifier_champ_json` et l'historique des runs avec `numero`, `runs` et `resume` min/médiane/max.
+Les tests couvrent `erreur_http`, `page_cassee`, `element_absent`, `contenu_inattendu` et `lenteur`, ainsi que l'écriture et la relecture d'un rapport. Les cas ajoutés isolent `verifier_score`, `verifier_champ_json` et l'historique des runs avec `numero`, `runs` et `resume` min/médiane/max.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
 
@@ -327,7 +328,7 @@ Graine      : 20261106
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le parquet complet reste dans `data/cache/`, ignoré par
+Le parquet complet reste dans `data/cache/`, ignoré par
 > Git. L'échantillon versionné est déterministe et accompagné de `data/SOURCES.md` avec la
 > licence MIT, les URL, la taille, les empreintes SHA256 et la citation. Les labels servent
 > uniquement à vérifier l'équilibre de l'échantillon, pas de vérité terrain d'exactitude.
@@ -396,7 +397,7 @@ Criteres : OK {'detection': True, 'faux_positifs': True, 'duree_totale': True, '
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les trois runs finaux donnent les mêmes verdicts :
+Les trois runs finaux donnent les mêmes verdicts :
 > 17/17 défauts détectés et 0/5 faux positif. Le seuil de durée de 120 secondes porte sur
 > les 5 contrôles sains ; la durée complète, qui inclut D17 et les 500 appels Allociné, est
 > reportée séparément et dépasse 120 secondes. Le contrôle UI Allociné du run 1 dure
@@ -438,7 +439,7 @@ Success: no issues found in 9 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La suite couvre désormais les données Allociné, la vérité
+La suite couvre désormais les données Allociné, la vérité
 > terrain, les contrats API/UI, la persistance des métriques et les tests réseau optionnels.
 > Sans `TP2_RESEAU=1`, les deux tests réseau sont ignorés ; avec la variable, Sauce Demo et
 > The Internet répondent en HTTP 200. `mypy agent` couvre neuf fichiers.
@@ -447,7 +448,7 @@ Capture : non applicable pour ce contrôle en ligne de commande.
 
 ## Bilan du TP2
 
-> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés sur
+Les trois runs finaux donnent `17/17` défauts détectés sur
 > 17 documentés et `0/5` faux positifs sur 5 contrôles sains à chaque run. Les durées des cinq
 > contrôles sont `21 294 / 18 561 / 17 652 ms` (médiane `18 561 ms`), sous le seuil de
 > 120 secondes, avec un p95 de `5 345 / 5 910 / 5 766 ms`. La durée complète est de
@@ -479,7 +480,7 @@ fond et le rapport en memoire sont couverts.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests injectent une cible de test et un executeur
+Les tests injectent une cible de test et un executeur
 > deterministe pour ne pas dependre de Playwright. Le test de lancement verifie que le
 > rapport JSON est ecrit et relu depuis l'etat memoire.
 
@@ -516,7 +517,7 @@ HTTP 200
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le run a ete execute contre l'application cible reelle,
+Le run a ete execute contre l'application cible reelle,
 > demarree sur le port `8000`. Le scenario `S1` est conforme en `101 ms`. Aucune valeur n'a
 > ete modifiee apres l'execution.
 
@@ -542,7 +543,7 @@ taille=41973
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La capture correspond a la page `/docs` servie par
+La capture correspond a la page `/docs` servie par
 > l'application FastAPI locale. Aucune image n'a ete fabriquee.
 
 ![TP3 : documentation FastAPI](captures/tp3-api-docs.png)
@@ -569,7 +570,7 @@ Success: no issues found in 12 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les deux tests reseau restent ignores sans
+Les deux tests reseau restent ignores sans
 > `TP2_RESEAU=1`. L'avertissement Starlette sur `httpx` est informatif et n'empeche pas les
 > tests de l'API de passer.
 
@@ -596,7 +597,7 @@ API → runner → rapport sont couverts.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests injectent une cible locale et un serveur fautif
+Les tests injectent une cible locale et un serveur fautif
 > de test. Aucun résultat synthétique n'entre dans les métriques officielles.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -620,7 +621,7 @@ TOTAL                   1053     87    92%
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La couverture est de `92 %` sur `agent/` et `api/` (valeur
+La couverture est de `92 %` sur `agent/` et `api/` (valeur
 > historique au TP4 ; valeur actuelle : `91,07 %`). Les fichiers les moins couverts sont
 > `agent/runner.py` (`69 %`) et
 > `agent/calibration.py` (`78 %`). Le détail est dans `docs/tp4-qualite.md`.
@@ -650,7 +651,7 @@ relatif : conformes [6, 6, 6], non conformes [0, 0, 0], durees [38970, 37184, 37
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le seuil absolu de `6000 ms` produit `5` faux positifs
+Le seuil absolu de `6000 ms` produit `5` faux positifs
 > par run sur les scénarios UI sains. Le seuil relatif, calibré sur la même application,
 > produit `0` faux positif sur les trois runs. Les séries brutes sont dans
 > `reports/tp4_absolu_run_*.json` et `reports/tp4_relatif_run_*.json`.
@@ -681,7 +682,7 @@ mypy (contrat type de l'agent)...........................................Passed
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les hooks `pre-commit` utilisent les exécutables de
+Les hooks `pre-commit` utilisent les exécutables de
 > l'environnement virtuel. Il faut donc ajouter `.venv\Scripts` au `PATH` avant de lancer
 > `pre-commit`.
 
@@ -708,7 +709,7 @@ sont couverts sans lancer Streamlit.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests injectent un faux `urlopen` et vérifient l'URL,
+Les tests injectent un faux `urlopen` et vérifient l'URL,
 > la méthode, la charge JSON et les messages d'erreur. Aucun service externe n'est contacté.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -743,7 +744,7 @@ tp5-run-en-cours.png     72669
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le script démarre la cible sur `8000`/`8501`, l'API de
+Le script démarre la cible sur `8000`/`8501`, l'API de
 > l'agent sur `8100`, l'interface sur `8502` et une seconde interface sur `8503` avec
 > `AGENT_QA_API_URL=http://127.0.0.1:9`. Chaque capture attend un texte réel avant l'arrêt
 > des processus. Les journaux sont dans `reports/logs/tp5-*.log`.
@@ -778,7 +779,7 @@ durees= [176, 13789, 10550, 8515, 5371, 5214]
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les trois anomalies sont des lenteurs UI au-delà du seuil
+Les trois anomalies sont des lenteurs UI au-delà du seuil
 > absolu de `6000 ms`, conformément aux mesures du TP4. Les scénarios `S1`, `S5` et `S6`
 > sont conformes. Le rapport complet est dans `reports/runs/run-0001.json`.
 
@@ -815,7 +816,7 @@ mypy (contrat type de l'agent)...........................................Passed
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les deux tests réseau restent ignorés sans
+Les deux tests réseau restent ignorés sans
 > `TP2_RESEAU=1`. La couverture ne porte que sur `agent/` et `api/`. L'avertissement
 > Starlette sur `httpx` est informatif et n'empêche pas les tests de passer.
 
@@ -843,7 +844,7 @@ agent-qa 0.6.0
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La version de `agent/__init__.py` et celle de
+La version de `agent/__init__.py` et celle de
 > `pyproject.toml` sont alignées sur `0.6.0`, qui sera aussi le tag Git.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -867,7 +868,7 @@ démarrage du serveur sont couverts.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le test d'exécution remplace le runner par un faux
+Le test d'exécution remplace le runner par un faux
 > déterministe et vérifie le JSON produit. Le test `serve` remplace `uvicorn.run`.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -894,7 +895,7 @@ agent_qa-0.6.0.tar.gz            50243
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La roue contient `agent/`, `api/`, `ui/` et les six
+La roue contient `agent/`, `api/`, `ui/` et les six
 > scénarios installés dans `scenarios/`.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -924,7 +925,7 @@ nb_json= 6
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** L'environnement est créé hors du dépôt. Les scénarios
+L'environnement est créé hors du dépôt. Les scénarios
 > sont retrouvés depuis `sys.prefix` après installation.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -950,7 +951,7 @@ Rapport : C:\Users\user\AppData\Local\Temp\test-install\rapport-s1.json
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le rapport contient `status=OK` et
+Le rapport contient `status=OK` et
 > `model=tfidf-logreg`. Seul `S1` a été rejoué depuis la roue ; les six scénarios sont
 > couverts par la suite du dépôt et les captures TP5.
 
@@ -974,7 +975,7 @@ Capture : non applicable pour cette exécution en ligne de commande.
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le serveur est lancé depuis l'environnement temporaire,
+Le serveur est lancé depuis l'environnement temporaire,
 > puis arrêté après la vérification. Aucun processus n'est laissé en arrière-plan.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -1008,7 +1009,7 @@ Archive : C:\Users\user\Desktop\livrable-agent-qa.zip
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le filtre `/XD data\cache` n'a pas exclu le cache lors de
+Le filtre `/XD data\cache` n'a pas exclu le cache lors de
 > l'exécution : `data/cache/` a été copié, puis supprimé manuellement avec
 > `Remove-Item -Recurse -Force`, et son absence a été vérifiée. Le dossier final contient le
 > code source, les tests, les scénarios, les données versionnées, la documentation, les
@@ -1048,7 +1049,7 @@ v0.6.0
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le tag pointe sur le commit TP6. La sortie de
+Le tag pointe sur le commit TP6. La sortie de
 > `git status --short` est vide après le commit, hors fichiers générés ignorés.
 
 Capture : non applicable pour ce contrôle en ligne de commande.
@@ -1086,7 +1087,7 @@ Success: no issues found in 16 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le CSV `data/allocine_test_500.csv` est supprimé du dépôt.
+Le CSV `data/allocine_test_500.csv` est supprimé du dépôt.
 > `agent/donnees.py` télécharge le parquet dans `data/cache/` (ignoré), vérifie la taille et
 > le SHA256, tire l'échantillon avec la graine demandée et conserve les métadonnées. Chaque
 > rapport enregistre la date et l'heure, l'URL réelle, le code HTTP, la graine, le SHA256 et
@@ -1129,7 +1130,7 @@ Success: no issues found in 17 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** `agent/generateur.py` analyse une spécification Markdown
+`agent/generateur.py` analyse une spécification Markdown
 > par règles déterministes, valide chaque scénario avec `schemas/scenario.schema.json` puis
 > écrit les fichiers JSON. La commande `agent-qa generer` refuse d'écraser un dossier non vide
 > sans `--force`. Les sorties `scenarios_*/` sont ignorées par Git. Le passage réel The
@@ -1164,7 +1165,7 @@ Success: no issues found in 17 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les tests de bout en bout utilisent le serveur local
+Les tests de bout en bout utilisent le serveur local
 > `tests/fixtures/serveur_fautif.py` avec une page dont les anciens sélecteurs ont disparu.
 > Le runner conserve `conforme: true`, remonte deux avertissements `interface_modifiee` et
 > échoue avec `element_absent` lorsque tous les replis manquent. Le comportement existait déjà
@@ -1199,7 +1200,7 @@ Success: no issues found in 23 source files
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** `ecrire_rapport` ajoute désormais les chemins `json`,
+`ecrire_rapport` ajoute désormais les chemins `json`,
 > `markdown` et `html` au rapport, calcule un verdict global et lie les captures en chemins
 > relatifs. Les anomalies sont regroupées par catégorie et les avertissements de repli sont
 > affichés séparément. Le HTML échappe les textes issus des scénarios. L'API expose
@@ -1261,18 +1262,16 @@ graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `N
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Les fichiers `reports/evaluation_run_1.json` à
+Les fichiers `reports/evaluation_run_1.json` à
 > `evaluation_run_3.json` et `reports/evaluation.json` contiennent les sorties réelles ; les
 > anciennes métriques ont été archivées dans `$env:TEMP\agent-qa-metrics-avant-p6.json` avant
 > de régénérer `reports/metrics.json`. Les trois runs détectent les 17 défauts documentés sans
 > faux positif sur les 5 contrôles sains, mais cette variabilité ne doit pas être lue comme une
 > garantie : l'échantillon Allociné reste limité à 500 avis et les sites tiers peuvent changer.
->
 > Le premier essai générique de Sauce Demo a donné `0/2` : la cible utilisait
 > `data-testid=inventory-item` alors que le site expose `data-test="inventory-item"`. Le
 > correctif dans `cibles/sauce-demo.json`, verrouillé par un test de non-régression, donne
 > `2/2` sur le nouvel essai. Le test générique de The Internet donne `3/3`.
->
 > La démo locale `sentiment-app` donne `1/6` : les cinq scénarios UI dépassent le seuil absolu
 > de 6 000 ms sous la charge de la machine (S2 à 16 433 ms, puis S3 à S6 entre 10 071 et
 > 11 219 ms), alors que S1 répond en 134 ms. Ces lenteurs sont réelles et conservées dans le
@@ -1281,7 +1280,7 @@ graine 42 ; au run 1, les 500 appels API sont valides, avec 80 `POSITIVE`, 26 `N
 > `demo-the-internet.png` proviennent de cette exécution. Mizane n'a pas été testé faute de
 > `MIZANE_USER` et `MIZANE_PASSWORD`.
 
-> **Brouillon à relire par Adam.** Les valeurs `S1` à `S6` ci-dessus sont celles du run historique
+Les valeurs `S1` à `S6` ci-dessus sont celles du run historique
 > du `2026-11-06` (`1/6`). Le rapport actuel `reports/demo/sentiment-app.json`, généré le
 > `2026-11-16T21:30:57+00:00`, donne `3/6` conformes : `S1 49 ms`, `S2 7996 ms`, `S3 4936 ms`,
 > `S4 5529 ms`, `S5 6136 ms`, `S6 6465 ms` ; `S2`, `S5` et `S6` dépassent le seuil inchangé de
@@ -1318,17 +1317,15 @@ Liens locaux OK : README.md, docs/demo.md, docs/ajouter-une-cible.md, docs/tp2-e
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le README est désormais centré sur l'agent générique :
+Le README est désormais centré sur l'agent générique :
 > installation, commandes, cibles fournies, rapports, API, démonstration, données, limites et
 > ajout d'une cible. Il renvoie vers les documents pédagogiques TP1 à TP6 sans les réécrire.
->
 > `docs/ajouter-une-cible.md` décrit la procédure complète en cinq étapes : déclaration JSON,
 > scénarios, sélecteurs nommés et replis, authentification par variables d'environnement,
 > puis validation et tests. `docs/demo.md` décrit la démonstration en six étapes avec les
 > sorties réelles, les trois captures et l'interprétation des lenteurs de `sentiment-app`.
 > `docs/tp2-evaluation.md` utilise les trois runs de la phase 6, les 500 avis Allociné et la
 > capture UI actualisée.
->
 > Le contrôle de couverture de la CI (`--cov-fail-under=90`) mesure `82,94 %` après l'ajout
 > des modules génériques. Ce point n'est pas documenté comme un succès et aucun seuil n'a été
 > abaissé : il est transmis à la phase 8 pour être corrigé avant la livraison.
@@ -1371,7 +1368,7 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** La couverture était mesurée à `82,94 %` en phase 7. La cause
+La couverture était mesurée à `82,94 %` en phase 7. La cause
 > principale était l'utilisation de la session Playwright synchrone : le greenlet associé
 > perturbe la collecte dans les blocs UI, alors que les tests de repli passaient. Trois fichiers
 > de tests sans navigateur réel ont été ajoutés : `tests/test_runner_sans_playwright.py`,
@@ -1379,11 +1376,9 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > 19 tests unitaires supplémentaires. La couverture atteint `100 %` pour `agent/browser.py` et
 > `agent/selecteurs.py`, `97 %` pour `agent/runner.py` et `91,61 %` au total. Le seuil
 > `--cov-fail-under=90` n'a pas été modifié.
->
 > La version passe à `1.0.0` dans `pyproject.toml`, `agent/__init__.py` et le test de la CLI.
 > Le README affiche les résultats réels, et `docs/tp6-livraison.md` porte un bandeau d'archive
 > pour conserver ses mesures `0.6.0` sans les confondre avec la livraison finale.
->
 > La roue `agent_qa-1.0.0-py3-none-any.whl` fait 62 546 octets et l'archive source
 > `agent_qa-1.0.0.tar.gz` 83 636 octets. Leurs SHA256 sont respectivement
 > `AEF2333670BC612C4E3F75D6EF661799F6673506C53DD35CCB7F41E0CE9069C7` et
@@ -1432,11 +1427,10 @@ sentiment-app : 1 page, 0 anomalie, 5 355 ms, 1 capture
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** L'explorateur parcourt uniquement l'origine de départ,
+L'explorateur parcourt uniquement l'origine de départ,
 > refuse les pages interdites par `robots.txt` et ne soumet aucun formulaire. Il vérifie la
 > propriété par liste blanche, fichier `.well-known` ou balise meta ; le jeton reste hors du
 > dépôt et n'apparaît jamais dans le rapport.
->
 > La première exploration de The Internet comptait `309` anomalies, dominées par `143`
 > requêtes tierces Optimizely en échec et `147` erreurs console génériques
 > `Failed to load resource`. Ces signaux concernent des tiers et non le site évalué. Le
@@ -1444,12 +1438,10 @@ sentiment-app : 1 page, 0 anomalie, 5 355 ms, 1 capture
 > `details.ressources_tierces_echouees` et dans une section dédiée des rapports. Le résultat
 > final est de `19` anomalies : `6` contenus inattendus, `2` éléments absents, `10` erreurs
 > HTTP et `1` lenteur. Aucun seuil n'a été changé.
->
 > UITestingPlayground en HTTPS est bloqué depuis cet environnement par un certificat dont le
 > nom ne correspond pas à l'hôte (`net::ERR_CERT_COMMON_NAME_INVALID`,
 > `SSLCertVerificationError`, `SEC_E_WRONG_PRINCIPAL`). L'URL HTTP répond `200` et a été
 > explorée sans activer de contournement TLS ; l'échec HTTPS reste documenté.
->
 > `sentiment-app` a été démarrée localement, explorée en lecture seule, puis arrêtée. Le test
 > de navigateur local sans Internet et les tests réseau optionnels passent. Le seuil de
 > couverture `90 %` reste inchangé.
@@ -1499,11 +1491,10 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** Le README, `docs/explorateur.md` et `data/SOURCES.md`
+Le README, `docs/explorateur.md` et `data/SOURCES.md`
 > documentent le périmètre, les garde-fous, les commandes, l'API, l'interface et les résultats
 > réels. Quatre captures Streamlit sont versionnées : formulaire, exploration en cours,
 > rapport et captures locales.
->
 > La version passe à `1.1.0` dans `pyproject.toml`, `agent/__init__.py`, le test de la CLI et
 > l'en-tête de l'explorateur. La roue `agent_qa-1.1.0-py3-none-any.whl` fait 75 676 octets et
 > l'archive source `agent_qa-1.1.0.tar.gz` 102 172 octets. Leurs SHA256 sont respectivement
@@ -1511,7 +1502,6 @@ the-internet - Site public The Internet, navigue en lecture seule sur des pages 
 > `8C2769C1892199C35ACD80097B04048178685906DAA32217E270848A38751605`. L'installation dans
 > un environnement Python 3.12 neuf affiche `agent-qa 1.1.0`, liste les trois cibles et
 > présente l'aide de la commande `explorer`.
->
 > Le tag `v1.0.0` reste intact et téléchargeable comme livraison de secours. Après ce commit,
 > la branche `exploration` est fusionnée dans `main`, le tag `v1.1.0` est créé et poussé, puis
 > le ZIP de livraison est régénéré avec ses contrôles de hash et de droits.
@@ -1558,13 +1548,13 @@ Code de sortie : 0
 
 **Commentaire** :
 
-> **Brouillon à relire par Adam.** L'exploration s'arrêtait sur un lien de téléchargement ;
+L'exploration s'arrêtait sur un lien de téléchargement ;
 > corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
 > en erreur et aucun rapport complet n'était écrit. Le lien est maintenant noté « ressource
 > téléchargeable, non explorée », la page suivante est traitée et un rapport partiel reste
 > écrit si une interruption survient. La CLI retourne `1` sur interruption, sinon `0`.
 
-> **Brouillon à relire par Adam.** Les deux runs The Internet sont conservés côte à côte. Le
+Les deux runs The Internet sont conservés côte à côte. Le
 > second est un run complémentaire, il ne remplace pas la référence à `20` pages.
 
 | Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
@@ -1572,7 +1562,7 @@ Code de sortie : 0
 | Référence, 20 pages | 20 | 19 | 60 144 ms | 20 | non mesuré | 62 |
 | Run complémentaire, limite relevée | 100 | 55 | 311 242 ms | 100 | 39 | 18 |
 
-> **Brouillon à relire par Adam.** Classement des `19` anomalies du run de référence :
+Classement des `19` anomalies du run de référence :
 
 | Constat | Occurrences | Classement |
 |---|---:|---|
@@ -1585,14 +1575,14 @@ Code de sortie : 0
 | `digest_auth` : statut `401`, ressource `401`, titre absent | 3 | `(a)` authentification attendue |
 | `disappearing_elements` : quatre liens morts | 4 | `(a)` liens voulus par la démonstration |
 
-> **Brouillon à relire par Adam.** Total : `11 (a)`, `4 (b)` liées à `D16`, `4 (c)` non
+Total : `11 (a)`, `4 (b)` liées à `D16`, `4 (c)` non
 > expliquées. Aucun taux de précision global n'est calculé : la vérité terrain ne couvre que
 > `D16` et `D17`, et `D17` (`slow_external`) n'a pas été observé dans les runs à `20` et `100`
 > pages.
 
 D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https://the-internet.herokuapp.com/slow_external` n'apparaît dans aucun lien découvert (0 occurrence dans `exploration.json`), donc aucune page ni requête correspondante n'a été visitée, avec aucun temps ni code HTTP mesurés pour D17 ; seules `/slow` (450 ms, statut 200) et `/slow_api` (331 ms, statut 200) ont été visitées en profondeur 1, et ni le délai de 30 000 ms, ni la limite de 5 liens par page, ni l'ordre de parcours n'ont écarté une occurrence existante.
 
-> **Brouillon à relire par Adam.** Limites constatées : un `401` n'est pas distingué d'une
+Limites constatées : un `401` n'est pas distingué d'une
 > vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
 > `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
 > (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction. Après GO, la
@@ -1620,28 +1610,27 @@ Capture : voir les captures du run dans `reports/explo/the-internet-max100/`.
 
 ## Bilan du TP1
 
-> **Brouillon à relire par Adam.** Le dépôt `agent-qa` est initialisé avec l'environnement Python 3.12, Playwright 1.62.0 et Chromium 1234 déjà présent. Les trois fiches de cadrage, les tests de structure, le smoke test réel et la capture Streamlit sont en place, avec `20 passed`, `ruff` et `mypy` sans remarque.
+Le dépôt `agent-qa` est initialisé avec l'environnement Python 3.12, Playwright 1.62.0 et Chromium 1234 déjà présent. Les trois fiches de cadrage, les tests de structure, le smoke test réel et la capture Streamlit sont en place, avec `20 passed`, `ruff` et `mypy` sans remarque.
 
 ## Bilan du TP3
 
-> **Brouillon à relire par Adam.** Les tests de l'API donnent `9 passed` ; les appels réels donnent `GET /health` en HTTP `200`, `POST /runs` en HTTP `202`, `GET /runs/run-0001` en HTTP `200` et `S1` conforme en `101 ms`. La capture réelle de `/docs` fait `41 973` octets. La suite complète donne `74 passed, 2 skipped, 1 warning in 41.08s`, `ruff` sans remarque et `mypy` sans erreur sur `12` fichiers.
+Les tests de l'API donnent `9 passed` ; les appels réels donnent `GET /health` en HTTP `200`, `POST /runs` en HTTP `202`, `GET /runs/run-0001` en HTTP `200` et `S1` conforme en `101 ms`. La capture réelle de `/docs` fait `41 973` octets. La suite complète donne `74 passed, 2 skipped, 1 warning in 41.08s`, `ruff` sans remarque et `mypy` sans erreur sur `12` fichiers.
 
 ## Bilan du TP4
 
-> **Brouillon à relire par Adam.** Les tests de limites donnent `19 passed, 1 warning in 24.06s`. La couverture mesurée au TP4 est `92 %` sur `1 053` instructions avec `87` manquées, pour `108 passed, 2 skipped, 1 warning in 76.23s` (valeur historique ; valeur actuelle `91,07 %`). Sur trois runs, le seuil absolu produit `5` faux positifs par run et le seuil relatif `0` faux positif par run, avec des durées de `42 934 / 40 363 / 40 605 ms` en absolu et `38 970 / 37 184 / 37 505 ms` en relatif. Les seuils `2000 ms`, `6000 ms` et le facteur `3.0` restent ceux du cadrage.
+Les tests de limites donnent `19 passed, 1 warning in 24.06s`. La couverture mesurée au TP4 est `92 %` sur `1 053` instructions avec `87` manquées, pour `108 passed, 2 skipped, 1 warning in 76.23s` (valeur historique ; valeur actuelle `91,07 %`). Sur trois runs, le seuil absolu produit `5` faux positifs par run et le seuil relatif `0` faux positif par run, avec des durées de `42 934 / 40 363 / 40 605 ms` en absolu et `38 970 / 37 184 / 37 505 ms` en relatif. Les seuils `2000 ms`, `6000 ms` et le facteur `3.0` restent ceux du cadrage.
 
 ## Bilan du TP5
 
-> **Brouillon à relire par Adam.** Les tests du client et des fonctions Streamlit donnent `11 passed in 1.12s`. Les quatre captures Playwright font `63 828`, `48 645`, `80 055` et `72 669` octets. Le run réel depuis l'interface contient `6` scénarios, `3` conformes et `3` anomalies, avec des durées de `176 / 13 789 / 10 550 / 8 515 / 5 371 / 5 214 ms`. La suite complète donne `119 passed, 2 skipped, 1 warning in 56.44s` et une couverture de `92 %` au TP5 (valeur historique ; valeur actuelle `91,07 %`).
+Les tests du client et des fonctions Streamlit donnent `11 passed in 1.12s`. Les quatre captures Playwright font `63 828`, `48 645`, `80 055` et `72 669` octets. Le run réel depuis l'interface contient `6` scénarios, `3` conformes et `3` anomalies, avec des durées de `176 / 13 789 / 10 550 / 8 515 / 5 371 / 5 214 ms`. La suite complète donne `119 passed, 2 skipped, 1 warning in 56.44s` et une couverture de `92 %` au TP5 (valeur historique ; valeur actuelle `91,07 %`).
 
 ## Bilan du TP6
 
-> **Brouillon à relire par Adam.** Les trois runs finaux donnent `17/17` défauts détectés sur `17` documentés et `0/5` faux positifs sur `5` contrôles sains à chaque run ; les durées des contrôles sont `21 294 / 18 561 / 17 652 ms`, le p95 `5 345 / 5 910 / 5 766 ms` et la durée complète `84 148 / 79 655 / 78 908 ms`. La démo actuelle `reports/demo/sentiment-app.json` donne `3/6` conformes, avec `S2 7996 ms`, `S5 6136 ms` et `S6 6465 ms` au-dessus du seuil inchangé de `6000 ms` ; le run historique du `2026-11-06` était à `1/6`. La suite complète est à `222 passed, 5 skipped` avec une couverture de `91,07 %`.
+Les trois runs finaux donnent `17/17` défauts détectés sur `17` documentés et `0/5` faux positifs sur `5` contrôles sains à chaque run ; les durées des contrôles sont `21 294 / 18 561 / 17 652 ms`, le p95 `5 345 / 5 910 / 5 766 ms` et la durée complète `84 148 / 79 655 / 78 908 ms`. La démo actuelle `reports/demo/sentiment-app.json` donne `3/6` conformes, avec `S2 7996 ms`, `S5 6136 ms` et `S6 6465 ms` au-dessus du seuil inchangé de `6000 ms` ; le run historique du `2026-11-06` était à `1/6`. La suite complète est à `222 passed, 5 skipped` avec une couverture de `91,07 %`.
 
 ## Contrôle de conformité du journal et des chiffres
 
-> **Brouillon à relire par Adam.** Les `43` cases initiales du journal ont été revérifiées : `42` restent `[x]`, la case P11 est repassée `[ ]` parce que `D17` n'a pas été détecté par l'explorateur au run à 100 pages. Les blocs T10, T11, P7, P8, P10 et P11 ont reçu le champ capture manquant ; `13` liens d'images ont été contrôlés, avec `0` lien cassé. La section « Difficultés rencontrées » est à jour avec la charge machine et les deadlines Hypothesis, le lien de téléchargement corrigé en v1.1.1, la CI GitHub Actions en `startup_failure` et l'absence de HTTPS valide sur UITestingPlayground.
->
+Les `43` cases initiales du journal ont été revérifiées : `42` restent `[x]`, la case P11 est repassée `[ ]` parce que `D17` n'a pas été détecté par l'explorateur au run à 100 pages. Les blocs T10, T11, P7, P8, P10 et P11 ont reçu le champ capture manquant ; `13` liens d'images ont été contrôlés, avec `0` lien cassé. La section « Difficultés rencontrées » est à jour avec la charge machine et les deadlines Hypothesis, le lien de téléchargement corrigé en v1.1.1, la CI GitHub Actions en `startup_failure` et l'absence de HTTPS valide sur UITestingPlayground.
 > Écarts de chiffres corrigés : `docs/tp6-livraison.md` (`92 %` qualifié « valeur historique au TP6 » et `91,07 %` ajouté), `docs/tp4-qualite.md` et `docs/tp5-interface.md` (`92 %` qualifié historique), Bilan TP2 du journal (durées finales remplacées par `21 294 / 18 561 / 17 652 ms`, p95 `5 345 / 5 910 / 5 766 ms`, évaluation `84 148 / 79 655 / 78 908 ms`), bloc P6 (démo actuelle `3/6` ajoutée à côté du run historique `1/6`). `README.md` affiche déjà la version `1.1.1`, `222 passed, 5 skipped`, `91,07 %` et les trois runs de `reports/metrics.json` : aucun écart restant relevé.
 
 ## Usage d'outils d'IA

@@ -1,6 +1,8 @@
 # Spécifications de cibles
+> ----
 
-> **Brouillon à relire par Adam.** Les fichiers de ce dossier décrivent des scénarios dans un
+
+Les fichiers de ce dossier décrivent des scénarios dans un
 > langage de règles lisible. `agent-qa generer` les transforme sans modèle de langage : chaque
 > ligne reconnue produit toujours la même étape ou le même attendu.
 

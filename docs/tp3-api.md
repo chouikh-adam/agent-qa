@@ -1,6 +1,7 @@
 # TP3 : API de l'agent QA
+> ----
 
-> **Brouillon à relire par Adam.**
+
 
 L'API est implementee avec FastAPI dans `api/main.py` et `api/schemas.py`. Elle expose trois
 routes :

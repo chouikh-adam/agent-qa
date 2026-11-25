@@ -1,11 +1,12 @@
 # TP4 : tests approfondis, couverture et seuil de lenteur relatif
+> ----
+
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
 **Statut du document** : brouillon à relire par Adam.
 **Date des mesures** : 2026-11-06.
 
-> **Brouillon à relire par Adam.**
 
 ## Objectif
 
