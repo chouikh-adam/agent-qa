@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+import agent
 from agent import cli, explorateur, runner
 
 
@@ -30,7 +31,7 @@ def _ecrire_scenario(dossier: Path) -> None:
 
 def test_version_affiche_la_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["version"]) == 0
-    assert capsys.readouterr().out.strip() == "agent-qa 1.1.1"
+    assert capsys.readouterr().out.strip() == f"agent-qa {agent.__version__}"
 
 
 def test_run_ecrit_le_rapport(

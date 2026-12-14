@@ -1,8 +1,10 @@
 """Tests des metadonnees de run : versions, statuts HTTP et version de cible."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+import agent
 from agent import environnement
 from scripts.evaluer_agent import version_cible
 
@@ -62,3 +64,11 @@ def test_versions_contient_python_et_playwright() -> None:
 
 def test_cache_ignore_par_git(root: Path) -> None:
     assert "data/cache/" in (root / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_version_pyproject_alignee_sur_le_paquet(root: Path) -> None:
+    """La version de pyproject.toml et celle du paquet ne doivent pas diverger."""
+    contenu = (root / "pyproject.toml").read_text(encoding="utf-8")
+    declaree = re.search(r'^version = "([^"]+)"', contenu, re.MULTILINE)
+    assert declaree is not None
+    assert declaree.group(1) == agent.__version__

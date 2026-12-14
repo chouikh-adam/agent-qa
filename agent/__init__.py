@@ -1,3 +1,3 @@
 """Agent QA logiciel : scenarios Playwright et detection d'anomalies."""
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
