@@ -1,9 +1,9 @@
 # Ajouter une cible
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 Ce guide décrit la procédure utilisée pour les trois cibles
-> livrées. Il ne crée aucune cible ni aucun secret à votre place.
+livrées. Il ne crée aucune cible ni aucun secret à votre place.
 
 Une cible est une application décrite par un fichier JSON dans `cibles/` et par un dossier de
 scénarios. Le moteur ne connaît aucune application en dur : il résout les sélecteurs nommés,

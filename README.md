@@ -1,20 +1,21 @@
 # agent-qa
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 Agent QA logiciel générique : il rejoue des scénarios utilisateurs avec Playwright, vérifie
 des contrats API, détecte les anomalies, prend des captures d'écran et produit des rapports
-JSON, Markdown et HTML.
+JSON, Markdown, HTML et PDF.
 
 L'outil ne modifie pas les applications cibles. Il travaille en lecture seule sur des sites
 publics de démonstration, une application locale ou toute cible décrite par un fichier JSON.
 
-Version livrée : `1.1.1`.
+Version livrée : `1.2.0`. Elle ajoute l'export PDF des rapports et des explorations à la
+version `1.1.1`.
 
 Fiche de cadrage du projet : [`Chouikh_Projet13.md`](Chouikh_Projet13.md).
 
 Ce README décrit l'outil générique ; les documents de
-> suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).
+suivi pédagogique TP1 à TP6 restent disponibles dans [`docs/`](docs/).
 
 ## Fonctionnalités
 
@@ -22,7 +23,7 @@ Ce README décrit l'outil générique ; les documents de
 - Sélecteurs nommés avec plusieurs replis, pour résister aux changements d'interface.
 - Authentification par formulaire et secrets fournis uniquement par variables d'environnement.
 - Mesure des durées, seuils absolus ou relatifs, détection des lenteurs.
-- Captures d'écran, rapports JSON/Markdown/HTML et historique consultable.
+- Captures d'écran, rapports JSON/Markdown/HTML/PDF et historique consultable.
 - API FastAPI de lancement et de suivi, interface Streamlit de lecture.
 - Générateur de scénarios depuis une spécification Markdown.
 - Explorateur de sites autorisés, en lecture seule, avec rapports et captures par page.
@@ -76,8 +77,9 @@ n'est stocké dans le dépôt.
 
 ## Explorer un site
 
-L'explorateur parcourt uniquement les domaines autorisés, respecte `robots.txt`, ne soumet
-aucun formulaire et écrit un rapport JSON, Markdown et HTML :
+L'explorateur peut tester un site public que vous possédez ou etes autorise a tester.
+Les domaines non preconfigures demandent une preuve de controle. Il respecte `robots.txt`,
+ne soumet aucun formulaire et écrit un rapport JSON, Markdown, HTML et PDF :
 
 ```powershell
 .venv\Scripts\agent-qa.exe explorer https://the-internet.herokuapp.com/ `
@@ -85,8 +87,9 @@ aucun formulaire et écrit un rapport JSON, Markdown et HTML :
 ```
 
 Le rapport et les captures sont écrits dans `reports/explo/the-internet/`. La même fonction
-est disponible par `POST /explorations` et dans l'onglet Streamlit « Explorer un site ». Les
-règles, les limites et les résultats réels sont dans
+est disponible par `POST /explorations` et dans l'onglet Streamlit « Explorer un site », où
+l'utilisateur saisit son URL et ses critères de vérification. Les règles, les limites et les
+résultats réels sont dans
 [`docs/explorateur.md`](docs/explorateur.md).
 
 ![Rapport d'exploration Streamlit](docs/captures/explo-rapport.png)
@@ -94,7 +97,7 @@ règles, les limites et les résultats réels sont dans
 ### Résultats et limites de l'exploration
 
 Les deux runs ci-dessous sont conservés côte à côte. Le
-> second est un run complémentaire, il ne remplace pas la référence à `20` pages.
+second est un run complémentaire, il ne remplace pas la référence à `20` pages.
 
 | Run | Pages | Anomalies | Durée | Captures | Ressources ignorées | Pages non explorées |
 |---|---:|---:|---:|---:|---:|---:|
@@ -107,9 +110,9 @@ Le run à `100` pages se termine avec `0` erreur de navigation. Anomalies par ca
 fichier n'est enregistré.
 
 L'exploration s'arrêtait sur un lien de téléchargement ;
-> corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la CLI sortait en
-> erreur et aucun rapport complet n'était écrit. L'outil poursuit maintenant l'exploration et
-> écrit un rapport partiel en cas d'interruption.
+corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la CLI sortait en
+erreur et aucun rapport complet n'était écrit. L'outil poursuit maintenant l'exploration et
+écrit un rapport partiel en cas d'interruption.
 
 Classement des `19` anomalies du run de référence :
 
@@ -129,9 +132,9 @@ global n'est calculé : la vérité terrain ne couvre que `D16` et `D17`, et `D1
 observé.
 
 Limites constatées : un `401` n'est pas distingué d'une
-> vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
-> `sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
-> (`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction.
+vraie erreur HTTP ; les défauts d'interaction de UITestingPlayground ne sont pas détectés ;
+`sentiment-app` n'expose qu'une page ; quatre tests ont échoué une fois sous forte charge
+(`100 %` CPU, `86,5 %` RAM) puis ont passé en relance, sans reproduction.
 
 ## Cibles fournies
 
@@ -185,13 +188,19 @@ capture par cible dans `docs/captures/`, puis arrête proprement les arbres de p
 échoue si un rapport ou une capture manque ; les anomalies réelles sont conservées et
 signalées sans être masquées.
 
-Dernière démonstration de référence :
+Dernière démonstration de référence, exécutée le `2026-11-16`. Les rapports produits ne sont
+pas versionnés (`reports/` est ignoré par Git, sauf `reports/metrics.json`) : relancez
+`scripts\demo.ps1` pour les régénérer.
 
 | Cible | Résultat | Observation |
 |---|---:|---|
-| `sentiment-app` | 1/6 | 5 lenteurs UI réelles sous charge, entre 10 071 et 16 433 ms |
+| `sentiment-app` | 3/6 | 3 lenteurs UI réelles : `S2` `7 996 ms`, `S5` `6 136 ms`, `S6` `6 465 ms`, au-delà du seuil inchangé de `6 000 ms` |
 | `sauce-demo` | 2/2 | Aucune anomalie |
 | `the-internet` | 3/3 | Aucune anomalie |
+
+Un run plus ancien du `2026-11-06` donnait `1/6` sur `sentiment-app`, avec `5` lenteurs entre
+`10 071` et `16 433 ms` sous une charge machine plus forte. Les deux runs sont conservés dans
+le journal ; le tableau ci-dessus décrit les rapports présents dans le dépôt.
 
 ## Évaluation de référence
 

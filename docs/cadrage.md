@@ -1,11 +1,11 @@
 # Cadrage — Agent QA logiciel
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
 **Application cible** : `sentiment-app` (API FastAPI + interface Streamlit), utilisée en lecture seule, complétée au TP2 par les sites publics Sauce Demo et The Internet.
-**Statut du document** : brouillon à relire par Adam, mis à jour après l'évaluation réelle du TP2.
+**Statut du document** : version remise pour évaluation, mise à jour après l'évaluation réelle du TP2.
 
 
 ## Fiche 1 — Problème, utilisateurs et application cible

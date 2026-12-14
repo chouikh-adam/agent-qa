@@ -1,9 +1,9 @@
 # Démonstration des trois cibles
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 Cette procédure exécute de vraies applications et de vrais
-> sites publics. Les durées et les anomalies observées sont conservées telles quelles.
+sites publics. Les durées et les anomalies observées sont conservées telles quelles.
 
 La démonstration de référence a été exécutée le 2026-11-08. Elle couvre `sentiment-app`,
 `sauce-demo` et `the-internet`, avec démarrage de l'application locale sur des ports libres,

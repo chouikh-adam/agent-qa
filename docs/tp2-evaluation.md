@@ -1,10 +1,10 @@
 # TP2 — Évaluation de l'agent QA sur des données et des cibles réelles
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
-**Statut du document** : brouillon à relire par Adam.
+**Statut du document** : version remise pour évaluation.
 **Date de l'évaluation** : 2026-11-08.
 
 
@@ -282,5 +282,5 @@ officielles ci-dessus.
 
 ## Usage d'outils d'IA
 
-Ce document est un brouillon préparé avec l'aide d'OpenCode à partir des sorties réelles. Il
-doit être relu et adapté par Adam Chouikh.
+Ce document a été préparé avec l'aide d'OpenCode à partir des sorties réelles, puis relu et
+adapté par Adam Chouikh.

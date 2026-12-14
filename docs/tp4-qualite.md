@@ -1,10 +1,10 @@
 # TP4 : tests approfondis, couverture et seuil de lenteur relatif
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 **Projet** : n°13, module « Développement et déploiement d'applications intelligentes ».
 **Auteur** : Adam Chouikh.
-**Statut du document** : brouillon à relire par Adam.
+**Statut du document** : version remise pour évaluation.
 **Date des mesures** : 2026-11-06.
 
 

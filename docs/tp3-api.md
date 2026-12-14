@@ -1,5 +1,5 @@
 # TP3 : API de l'agent QA
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 

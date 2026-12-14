@@ -1,28 +1,36 @@
 # Explorateur de sites
-> ----
+> Document rédigé avec l'aide d'un assistant IA (OpenCode) et relu par Adam Chouikh.
 
 
 Cette fonction complète les scénarios déclaratifs : elle
-> parcourt un site autorisé en lecture seule, détecte les anomalies visibles et écrit un rapport
-> JSON, Markdown et HTML avec une capture par page.
+parcourt un site autorisé en lecture seule, vérifie des critères choisis par l'utilisateur,
+détecte les anomalies visibles et écrit un rapport JSON, Markdown, HTML et PDF.
 
 ## Périmètre et garde-fous
 
-- Domaines autorisés par défaut : `the-internet.herokuapp.com`, `uitestingplayground.com`,
-  `saucedemo.com`, `localhost` et `127.0.0.1`.
-- Les domaines déclarés dans `cibles/*.json` sont aussi acceptés. Aucun autre domaine ne peut
-  être exploré.
+- Les domaines de démonstration et ceux déclarés dans `cibles/*.json` sont acceptés directement.
+- Un autre domaine public peut être testé après preuve de contrôle du domaine.
 - L'exploration reste sur l'origine de départ : les liens externes sont ignorés.
 - Les fichiers `robots.txt` sont lus et les pages interdites sont refusées.
 - Aucun formulaire n'est soumis, aucun identifiant n'est utilisé. Les liens de téléchargement
   sont reconnus comme « ressource téléchargeable, non explorée » et aucun fichier n'est
   enregistré.
+- Les critères personnalisés sont limités à « titre contient », « texte contient » et
+  « URL contient », sur la page de départ. Aucun script ni action fourni par l'utilisateur
+  n'est exécuté.
 - Le délai par défaut entre deux pages est de `1 s` ; il ne peut pas être négatif.
 - Les erreurs de ressources tierces sont conservées à part et ne gonflent pas le compteur
   d'anomalies.
 
 La vérification de propriété utilise d'abord la liste blanche. Pour un autre domaine, elle
 exige l'un des deux mécanismes suivants :
+
+```powershell
+.venv\Scripts\agent-qa.exe jeton exemple.test
+```
+
+Dans l'interface Streamlit, « Obtenir le jeton de vérification » affiche le jeton et l'adresse
+du fichier à publier. En ligne de commande, le même jeton peut être obtenu avec :
 
 ```powershell
 .venv\Scripts\agent-qa.exe jeton exemple.test
@@ -59,19 +67,40 @@ Les jetons sont stockés par défaut dans `%LOCALAPPDATA%\agent-qa\jetons.json`.
 | `--captures-dir` | `<sortie>/captures` | Dossier des captures PNG |
 | `--affiche` | désactivé | Ouvre Chromium en mode visible |
 
-Le rapport est écrit dans `<sortie>/exploration.json`, `exploration.md` et `exploration.html`.
-Les captures sont référencées en chemins relatifs dans les deux rapports lisibles.
+Le rapport est écrit dans `<sortie>/exploration.json`, `exploration.md`,
+`exploration.html` et `exploration.pdf`. Les captures sont référencées en chemins relatifs
+dans les rapports lisibles.
+
+Les critères personnalisés sont actuellement proposés dans l'interface Streamlit. Saisissez
+une condition par ligne, par exemple :
+
+```text
+titre contient: Boutique
+texte contient: Bienvenue
+url contient: /accueil
+```
+
+Le rapport signale une anomalie si une condition n'est pas satisfaite.
 
 ## API
 
 ```powershell
 Invoke-RestMethod -Method Post http://127.0.0.1:8100/explorations `
   -ContentType 'application/json' `
-  -Body '{"url":"https://the-internet.herokuapp.com/","profondeur":2,"max_pages":20,"timeout_ms":30000,"captures":true}'
+  -Body '{"url":"https://the-internet.herokuapp.com/","profondeur":0,"max_pages":1,"timeout_ms":30000,"captures":false,"attendus":[{"type":"texte_contient","valeur":"Welcome to the-internet"}]}'
 ```
 
-La route répond `202 Accepted` avec un identifiant de la forme `explo-0001`. L'état se lit
-ensuite avec :
+Pour obtenir un jeton de propriété dans l'API :
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8100/verification `
+  -ContentType 'application/json' `
+  -Body '{"url":"https://www.exemple.fr/"}'
+```
+
+Cette route renvoie le domaine, l'adresse du fichier et le jeton à y publier. Une fois la
+preuve installée, la requête `POST /explorations` répond `202 Accepted` avec un identifiant
+de la forme `explo-0001`. L'état se lit ensuite avec :
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8100/explorations/explo-0001
@@ -83,10 +112,11 @@ Valeurs de `statut` : `en_attente`, `en_cours`, `termine`, `echoue`. L'URL doit 
 
 ## Interface Streamlit
 
-L'onglet « Explorer un site » permet de saisir une URL, de choisir la profondeur, le nombre de
-pages, le timeout et les captures. L'interface affiche ensuite les pages visitées, les
-catégories d'anomalies, les détails et les captures locales. Aucun run n'est lancé
-implicitement.
+L'onglet « Explorer un site » permet de saisir une URL publique, les conditions attendues, la
+profondeur, le nombre de pages, le timeout et le choix des captures. Pour un domaine non
+préconfiguré, générez puis publiez le jeton de propriété avant de lancer le test. L'interface
+affiche ensuite les pages visitées, les critères réussis ou échoués, les anomalies et les
+captures locales. Aucun run n'est lancé implicitement.
 
 ```powershell
 .venv\Scripts\python -m uvicorn api.main:app --host 127.0.0.1 --port 8100
@@ -111,9 +141,9 @@ comptées comme anomalies du site exploré.
 ### The Internet
 
 Les résultats ci-dessous distinguent les comportements
-> voulus par le site, les anomalies couvertes par la vérité terrain et les constats non
-> expliqués. Aucun taux de précision n'est calculé : la vérité terrain ne couvre que `D16` et
-> `D17`.
+voulus par le site, les anomalies couvertes par la vérité terrain et les constats non
+expliqués. Aucun taux de précision n'est calculé : la vérité terrain ne couvre que `D16` et
+`D17`.
 
 #### Run de référence, 20 pages
 
@@ -134,7 +164,7 @@ Captures : 20
 #### Run complémentaire, limite relevée, 100 pages
 
 Ce second run porte la limite à `100` pages. Il est
-> complémentaire et ne remplace pas le run de référence à `20` pages.
+complémentaire et ne remplace pas le run de référence à `20` pages.
 
 ```text
 Statut : terminee
@@ -169,8 +199,8 @@ D17 non détecté par l'explorateur au run à 100 pages ; cause : l'URL `https:/
 #### Classement des 19 anomalies du run de référence
 
 Le classement ci-dessous reprend les `19` anomalies du run
-> de référence. Les catégories sont `(a)` comportement voulu par le site, `(b)` anomalie
-> attendue par la vérité terrain et `(c)` anomalie non expliquée.
+de référence. Les catégories sont `(a)` comportement voulu par le site, `(b)` anomalie
+attendue par la vérité terrain et `(c)` anomalie non expliquée.
 
 | Constat | Occurrences | Classement |
 |---|---:|---|
@@ -191,10 +221,10 @@ et n'est pas évalué ici. Aucun taux de précision n'est revendiqué.
 #### Défaut corrigé
 
 L'exploration s'arrêtait sur un lien de téléchargement ;
-> corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
-> en erreur et aucun rapport complet n'était écrit. Désormais, le lien est noté comme
-> ressource téléchargeable non explorée, la page suivante est traitée et un rapport partiel
-> reste écrit si une interruption survient.
+corrigé en v1.1.1. Playwright levait `Page.goto: Download is starting`, la commande sortait
+en erreur et aucun rapport complet n'était écrit. Désormais, le lien est noté comme
+ressource téléchargeable non explorée, la page suivante est traitée et un rapport partiel
+reste écrit si une interruption survient.
 
 ### UITestingPlayground
 
