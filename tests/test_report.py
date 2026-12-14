@@ -57,10 +57,12 @@ def test_ecriture_et_lecture_rapport(tmp_path: Path) -> None:
     assert chemin.is_file()
     assert chemin.with_suffix(".md").is_file()
     assert chemin.with_suffix(".html").is_file()
+    assert chemin.with_suffix(".pdf").is_file()
     assert rapport["resultats"][0]["id"] == "S1"
     assert rapport["cible"]["nom"] == "sentiment-app"
     assert rapport["verdict"] == "conforme"
-    assert set(rapport["fichiers"]) == {"json", "markdown", "html"}
+    assert set(rapport["fichiers"]) == {"json", "markdown", "html", "pdf"}
+    assert chemin.with_suffix(".pdf").stat().st_size > 0
     assert rapport["resume"] == {
         "total": 1,
         "conformes": 1,
@@ -93,17 +95,19 @@ def test_rendu_markdown_et_html_avec_anomalies_et_capture(tmp_path: Path) -> Non
     rapport = report.ecrire_rapport([resultat], chemin, cible=charger_cible("sentiment-app"))
 
     markdown = chemin.with_suffix(".md").read_text(encoding="utf-8")
-    html = chemin.with_suffix(".html").read_text(encoding="utf-8")
+    html_contenu = chemin.with_suffix(".html").read_text(encoding="utf-8")
     assert "# Rapport agent-qa - sentiment-app" in markdown
     assert "| S1 |" in markdown
     assert "### lenteur (1)" in markdown
     assert "interface_modifiee" in markdown
     assert "[capture](../captures/S1.png)" in markdown
-    assert "<table>" in html
-    assert "<script>alerte</script>" not in html
-    assert "&lt;script&gt;alerte&lt;/script&gt;" in html
-    assert 'href="../captures/S1.png"' in html
+    assert "<table>" in html_contenu
+    assert "<script>alerte</script>" not in html_contenu
+    assert "&lt;script&gt;alerte&lt;/script&gt;" in html_contenu
+    assert 'href="../captures/S1.png"' in html_contenu
     assert rapport["verdict"] == "anomalies"
+    assert rapport["fichiers"]["pdf"].endswith("run-0001.pdf")
+    assert chemin.with_suffix(".pdf").is_file()
 
 
 def test_enregistrer_run_conserve_l_historique(tmp_path: Path) -> None:

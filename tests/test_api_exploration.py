@@ -48,6 +48,10 @@ def test_exploration_en_tache_et_rapport(tmp_path: Path) -> None:
                 "max_pages": 3,
                 "timeout_ms": 5000,
                 "captures": True,
+                "attendus": [
+                    {"type": "titre_contient", "valeur": "Accueil"},
+                    {"type": "texte_contient", "valeur": "Bienvenue"},
+                ],
             },
         )
         assert creation.status_code == 202
@@ -61,6 +65,10 @@ def test_exploration_en_tache_et_rapport(tmp_path: Path) -> None:
     assert options.max_pages == 3
     assert options.timeout_ms == 5000
     assert options.captures_dir == tmp_path / "explo" / identifiant / "captures"
+    assert [(item.type, item.valeur) for item in options.attendus] == [
+        ("titre_contient", "Accueil"),
+        ("texte_contient", "Bienvenue"),
+    ]
     assert lecture.status_code == 200
     etat = lecture.json()
     assert etat["statut"] == "termine"
@@ -126,6 +134,37 @@ def test_champ_inconnu_refuse_en_422(tmp_path: Path) -> None:
             json={"url": "https://exemple.test/", "html": "<script>"},
         )
     assert reponse.status_code == 422
+
+
+def test_type_attendu_non_pris_en_charge_refuse_en_422(tmp_path: Path) -> None:
+    app = creer_app({}, reports_dir=tmp_path)
+    with TestClient(app) as client:
+        reponse = client.post(
+            "/explorations",
+            json={
+                "url": "https://exemple.test/",
+                "attendus": [{"type": "cliquer", "valeur": "Acheter"}],
+            },
+        )
+    assert reponse.status_code == 422
+
+
+def test_preparer_verification_retourne_jeton_de_domaine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGENT_QA_JETONS_FILE", str(tmp_path / "jetons.json"))
+    app = creer_app({}, reports_dir=tmp_path)
+    with TestClient(app) as client:
+        reponse = client.post(
+            "/verification", json={"url": "https://www.exemple.test/page"}
+        )
+    assert reponse.status_code == 200
+    resultat = reponse.json()
+    assert resultat["domaine"] == "www.exemple.test"
+    assert resultat["fichier"] == (
+        "https://www.exemple.test/.well-known/agent-qa.txt"
+    )
+    assert len(resultat["jeton"]) >= 20
 
 
 def test_echec_conserve_erreur_et_aucun_rapport(tmp_path: Path) -> None:

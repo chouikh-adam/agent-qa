@@ -158,6 +158,41 @@ def test_lancer_exploration_envoie_les_options(
         "max_pages": 4,
         "timeout_ms": 5000,
         "captures": False,
+        "attendus": [],
+    }
+
+
+def test_lancer_exploration_transmet_les_attendus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    appels = _installer(
+        monkeypatch,
+        _Reponse(b'{"id":"explo-0002","statut":"en_attente"}', status=202),
+    )
+    attendus = [{"type": "texte_contient", "valeur": "Bienvenue"}]
+    client.lancer_exploration(
+        "http://api.test",
+        "https://exemple.test/",
+        attendus=attendus,
+    )
+    assert json.loads(appels[0].data)["attendus"] == attendus  # type: ignore[attr-defined]
+
+
+def test_preparer_verification_envoie_l_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    appels = _installer(
+        monkeypatch,
+        _Reponse(b'{"domaine":"exemple.test","jeton":"secret"}'),
+    )
+    resultat = client.preparer_verification(
+        "http://api.test", "https://exemple.test/"
+    )
+    assert resultat["jeton"] == "secret"
+    requete = appels[0]
+    assert requete.full_url == "http://api.test/verification"  # type: ignore[attr-defined]
+    assert json.loads(requete.data) == {  # type: ignore[attr-defined]
+        "url": "https://exemple.test/"
     }
 
 

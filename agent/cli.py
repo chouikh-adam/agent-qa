@@ -228,7 +228,7 @@ def construire_parseur() -> argparse.ArgumentParser:
 
     execution = sous_commandes.add_parser(
         "run",
-        help="Execute des scenarios d'une cible et ecrit un rapport JSON.",
+        help="Execute des scenarios d'une cible et ecrit un rapport JSON, Markdown, HTML et PDF.",
     )
     execution.add_argument(
         "--cible",
@@ -284,7 +284,7 @@ def construire_parseur() -> argparse.ArgumentParser:
 
     exploration = sous_commandes.add_parser(
         "explorer",
-        help="Explore un site autorise et ecrit un rapport JSON, Markdown et HTML.",
+        help="Explore un site autorise et ecrit un rapport JSON, Markdown, HTML et PDF.",
     )
     exploration.add_argument("url", help="URL de depart http ou https.")
     exploration.add_argument(

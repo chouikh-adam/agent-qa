@@ -133,6 +133,32 @@ def lignes_pages_exploration(rapport: dict[str, Any]) -> list[dict[str, Any]]:
     return lignes
 
 
+def parser_attendus_exploration(texte: str) -> list[dict[str, str]]:
+    types = {
+        "titre contient": "titre_contient",
+        "texte contient": "texte_contient",
+        "url contient": "url_contient",
+    }
+    attendus: list[dict[str, str]] = []
+    for numero, ligne in enumerate(texte.splitlines(), start=1):
+        ligne = ligne.strip()
+        if not ligne:
+            continue
+        prefixe, separateur, valeur = ligne.partition(":")
+        type_attendu = types.get(prefixe.strip().casefold())
+        valeur = valeur.strip()
+        if not separateur or type_attendu is None or not valeur:
+            raise ValueError(
+                f"Ligne {numero} invalide. Formats acceptes : "
+                "'titre contient: ...', 'texte contient: ...', "
+                "'url contient: ...'."
+            )
+        attendus.append({"type": type_attendu, "valeur": valeur})
+    if len(attendus) > 10:
+        raise ValueError("10 verifications maximum.")
+    return attendus
+
+
 def _afficher_historique(api_url: str) -> None:
     try:
         liste = client.rapports(api_url)
@@ -311,13 +337,29 @@ def _afficher_resultat_exploration(etat: dict[str, Any]) -> None:
         )
 
     for page in rapport.get("pages", []):
-        if not isinstance(page, dict) or not page.get("anomalies"):
+        if not isinstance(page, dict):
             continue
-        with st.expander(f"Anomalies {page.get('url', '?')}"):
-            for anomalie in page.get("anomalies", []):
-                st.write(
-                    f"- {anomalie.get('type', '?')} : {anomalie.get('message', '')}"
-                )
+        details = page.get("details", {})
+        attendus = (
+            details.get("attendus_personnalises", [])
+            if isinstance(details, dict)
+            else []
+        )
+        if attendus:
+            with st.expander(f"Vérifications personnalisées {page.get('url', '?')}"):
+                for attendu in attendus:
+                    resultat = "Conforme" if attendu.get("conforme") else "Non conforme"
+                    st.write(
+                        f"- {resultat} — {attendu.get('type', '?')} : "
+                        f"{attendu.get('valeur', '')}"
+                    )
+        if page.get("anomalies"):
+            with st.expander(f"Anomalies {page.get('url', '?')}"):
+                for anomalie in page.get("anomalies", []):
+                    st.write(
+                        f"- {anomalie.get('type', '?')} : "
+                        f"{anomalie.get('message', '')}"
+                    )
 
     fichiers = rapport.get("fichiers")
     if isinstance(fichiers, dict):
@@ -341,21 +383,39 @@ def _afficher_resultat_exploration(etat: dict[str, Any]) -> None:
 def _afficher_exploration(api_url: str) -> None:
     st.subheader("Explorer un site")
     st.caption(
-        "Sites autorises : the-internet.herokuapp.com, uitestingplayground.com, "
-        "saucedemo.com, localhost, 127.0.0.1 et cibles declarees. "
-        "Aucun formulaire n'est soumis."
+        "Saisissez un site public que vous possedez ou que vous etes autorise "
+        "a tester. L'exploration reste en lecture seule : aucun formulaire "
+        "n'est soumis et les liens externes ne sont pas suivis."
     )
     url = st.text_input(
-        "URL de depart",
-        value="https://the-internet.herokuapp.com/",
+        "URL publique de votre site",
+        value="",
+        placeholder="https://www.exemple.fr/",
         key="exploration_url",
+    )
+    st.markdown("**Décrivez les vérifications** (une par ligne) :")
+    description_attendus = st.text_area(
+        "Conditions attendues",
+        value="",
+        placeholder="titre contient: Mon site\ntexte contient: Bienvenue",
+        help=(
+            "Formats pris en charge : « titre contient: ... », "
+            "« texte contient: ... » ou « url contient: ... ». "
+            "Ces vérifications s'appliquent à la page de départ."
+        ),
+        key="exploration_attendus",
+        label_visibility="collapsed",
+    )
+    autorisation = st.checkbox(
+        "Je suis propriétaire du site ou j'ai l'autorisation de le tester.",
+        key="exploration_autorisation",
     )
     colonnes = st.columns(3)
     profondeur = colonnes[0].number_input(
-        "Profondeur", min_value=0, max_value=3, value=2, step=1
+        "Profondeur", min_value=0, max_value=3, value=0, step=1
     )
     max_pages = colonnes[1].number_input(
-        "Pages maximum", min_value=1, max_value=50, value=20, step=1
+        "Pages maximum", min_value=1, max_value=50, value=1, step=1
     )
     timeout_ms = colonnes[2].number_input(
         "Timeout (ms)",
@@ -364,23 +424,65 @@ def _afficher_exploration(api_url: str) -> None:
         value=30000,
         step=1000,
     )
-    captures = st.checkbox("Prendre une capture par page", value=True)
+    captures = st.checkbox("Prendre une capture par page", value=False)
 
-    if st.button("Explorer ce site", type="primary"):
-        try:
-            etat = client.lancer_exploration(
-                api_url,
-                url,
-                profondeur=int(profondeur),
-                max_pages=int(max_pages),
-                timeout_ms=int(timeout_ms),
-                captures=captures,
-            )
-        except client.ErreurClient as erreur:
-            st.error(str(erreur))
+    if st.button("Obtenir le jeton de vérification"):
+        if not url.strip():
+            st.warning("Saisissez d'abord l'URL de votre site.")
         else:
-            st.session_state["exploration_id"] = etat.get("id")
-            st.success(f"Exploration creee : {etat.get('id')}")
+            try:
+                jeton = client.preparer_verification(api_url, url)
+            except client.ErreurClient as erreur:
+                st.error(str(erreur))
+            else:
+                st.session_state["verification_site"] = jeton
+
+    jeton_site = st.session_state.get("verification_site")
+    if isinstance(jeton_site, dict):
+        st.info(
+            f"Pour autoriser le domaine **{jeton_site.get('domaine', '')}**, "
+            "publiez le jeton dans le fichier indiqué ci-dessous. "
+            "Vous devez pouvoir modifier ce site."
+        )
+        st.code(
+            f"Fichier : {jeton_site.get('fichier', '')}\n"
+            f"Contenu exact : {jeton_site.get('jeton', '')}",
+            language="text",
+        )
+        st.caption(
+            "Alternative : ajoutez une balise "
+            '<meta name="agent-qa-verification" content="JETON">'
+            " dans la page d'accueil."
+        )
+
+    if st.button("Tester mon site", type="primary"):
+        if not autorisation:
+            st.warning("Confirmez que vous etes autorise a tester ce site.")
+        elif not url.strip():
+            st.warning("Saisissez l'URL de votre site.")
+        else:
+            try:
+                attendus = parser_attendus_exploration(description_attendus)
+                if not attendus:
+                    raise ValueError("Decrivez au moins une verification.")
+            except ValueError as erreur:
+                st.error(str(erreur))
+            else:
+                try:
+                    etat = client.lancer_exploration(
+                        api_url,
+                        url,
+                        profondeur=int(profondeur),
+                        max_pages=int(max_pages),
+                        timeout_ms=int(timeout_ms),
+                        captures=captures,
+                        attendus=attendus,
+                    )
+                except client.ErreurClient as erreur:
+                    st.error(str(erreur))
+                else:
+                    st.session_state["exploration_id"] = etat.get("id")
+                    st.success(f"Test cree : {etat.get('id')}")
 
     identifiant = st.session_state.get("exploration_id")
     if not identifiant:

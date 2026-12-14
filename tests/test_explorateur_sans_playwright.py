@@ -183,6 +183,27 @@ def test_anomalies_images() -> None:
     assert cassees == ["cassee.png"]
 
 
+def test_verification_attendus_personnalises() -> None:
+    attendus = (
+        explorateur.AttenduPersonnalise("titre_contient", "accueil"),
+        explorateur.AttenduPersonnalise("texte_contient", "Bienvenue"),
+        explorateur.AttenduPersonnalise("url_contient", "/home"),
+        explorateur.AttenduPersonnalise("texte_contient", "Au revoir"),
+    )
+    anomalies, resultats = explorateur._verifier_attendus_personnalises(
+        attendus,
+        "Accueil",
+        "Bienvenue sur le site",
+        "https://exemple.test/home",
+    )
+    assert [item["conforme"] for item in resultats] == [True, True, True, False]
+    assert len(anomalies) == 1
+    assert anomalies[0].details == {
+        "type": "texte_contient",
+        "attendu": "Au revoir",
+    }
+
+
 def test_robots_policy_autorise_et_refuse(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -408,6 +429,29 @@ def test_exploration_respecte_robots(
     assert resultat.pages_refusees_robots == ["https://exemple.test/prive"]
 
 
+def test_criteres_personnalises_non_executes_si_robots_refuse_la_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        explorateur,
+        "_verifier_propriete",
+        lambda url: explorateur.PreuvePropriete("exemple.test", "liste_blanche"),
+    )
+    resultat = explorateur.explorer(
+        "https://exemple.test/",
+        explorateur.OptionsExploration(
+            attendus=(
+                explorateur.AttenduPersonnalise("titre_contient", "Accueil"),
+            )
+        ),
+        session_factory=lambda: FausseSession(FauxPage()),
+        robots_factory=lambda depart: SimpleNamespace(autorise=lambda url: False),
+    )
+    assert resultat.pages == []
+    assert resultat.pages_refusees_robots == ["https://exemple.test/"]
+    assert "robots.txt" in str(resultat.interruption)
+
+
 def test_exploration_continue_apres_erreur_navigation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -493,6 +537,34 @@ def test_rapport_partiel_contient_interruption(tmp_path: Path) -> None:
     html = (tmp_path / "exploration.html").read_text(encoding="utf-8")
     assert "exploration interrompue : RuntimeError: navigateur indisponible" in html
     assert "ressource téléchargeable, non explorée" in html
+
+
+def test_rapports_exposent_les_verifications_personnalisees() -> None:
+    rapport = {
+        "resume": {},
+        "pages": [
+            {
+                "url": "https://exemple.test/",
+                "details": {
+                    "attendus_personnalises": [
+                        {
+                            "type": "titre_contient",
+                            "valeur": "Accueil",
+                            "conforme": True,
+                        }
+                    ]
+                },
+                "anomalies": [],
+                "formulaires": [],
+                "redirections": [],
+            }
+        ],
+        "anomalies_par_categorie": {},
+    }
+    markdown = explorateur.rendre_markdown_exploration(rapport, Path("rapport.md"))
+    html = explorateur.rendre_html_exploration(rapport, Path("rapport.html"))
+    assert "| conforme | titre_contient | Accueil |" in markdown
+    assert "<td>conforme</td><td>titre_contient</td><td>Accueil</td>" in html
 
 
 def test_rapport_ecrit_les_trois_formats(tmp_path: Path) -> None:

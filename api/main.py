@@ -14,6 +14,7 @@ from agent.targets import Cible, CibleInvalide, charger_toutes_cibles
 from api.schemas import (
     DemandeExploration,
     DemandeRun,
+    DemandeVerification,
     Erreur,
     EtatExploration,
     EtatRun,
@@ -150,6 +151,13 @@ def creer_app(
             max_pages=demande.max_pages,
             timeout_ms=demande.timeout_ms,
             captures_dir=dossier / "captures" if demande.captures else None,
+            attendus=tuple(
+                explorateur.AttenduPersonnalise(
+                    type=attendu.type,
+                    valeur=attendu.valeur,
+                )
+                for attendu in demande.attendus
+            ),
         )
         try:
             resultat = explorer(demande.url, options)
@@ -299,6 +307,25 @@ def creer_app(
                 detail=f"Run inconnu : {identifiant}",
             )
         return etat
+
+    @application.post(
+        "/verification",
+        responses={422: {"model": Erreur}},
+    )
+    def preparer_verification(demande: DemandeVerification) -> dict[str, str]:
+        try:
+            domaine = explorateur.normaliser_domaine(demande.url)
+            jeton = explorateur.jeton_pour_domaine(domaine)
+        except (explorateur.ErreurExploration, OSError, ValueError) as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Verification impossible : {erreur}",
+            ) from erreur
+        return {
+            "domaine": domaine,
+            "fichier": f"https://{domaine}/.well-known/agent-qa.txt",
+            "jeton": jeton,
+        }
 
     @application.post(
         "/explorations",

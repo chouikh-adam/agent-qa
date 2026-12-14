@@ -19,6 +19,23 @@ class DemandeRun(BaseModel):
     scenarios: list[str] | None = Field(default=None, min_length=1)
 
 
+class AttenduExploration(BaseModel):
+    """Verification declarative, en lecture seule, sur la page de depart."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["titre_contient", "texte_contient", "url_contient"]
+    valeur: str = Field(min_length=1, max_length=200)
+
+    @field_validator("valeur")
+    @classmethod
+    def valeur_non_vide(cls, valeur: str) -> str:
+        valeur = valeur.strip()
+        if not valeur:
+            raise ValueError("la valeur attendue ne peut pas etre vide")
+        return valeur
+
+
 class DemandeExploration(BaseModel):
     """Demande d'exploration d'un site autorise."""
 
@@ -29,11 +46,30 @@ class DemandeExploration(BaseModel):
     max_pages: int = Field(default=20, ge=1, le=50)
     timeout_ms: int = Field(default=30000, ge=1000, le=120000)
     captures: bool = True
+    attendus: list[AttenduExploration] = Field(default_factory=list, max_length=10)
 
     @field_validator("url")
     @classmethod
     def valider_url(cls, valeur: str) -> str:
         """N'accepte qu'une URL http/https sans identifiants."""
+        morceaux = urlsplit(valeur.strip())
+        if morceaux.scheme.lower() not in {"http", "https"} or not morceaux.netloc:
+            raise ValueError("URL http ou https requise")
+        if morceaux.username is not None or morceaux.password is not None:
+            raise ValueError("identifiants interdits dans l'URL")
+        return valeur.strip()
+
+
+class DemandeVerification(BaseModel):
+    """Demande de jeton pour prouver le controle d'un domaine."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=1)
+
+    @field_validator("url")
+    @classmethod
+    def valider_url(cls, valeur: str) -> str:
         morceaux = urlsplit(valeur.strip())
         if morceaux.scheme.lower() not in {"http", "https"} or not morceaux.netloc:
             raise ValueError("URL http ou https requise")

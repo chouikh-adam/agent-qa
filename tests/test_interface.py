@@ -221,3 +221,20 @@ def test_resume_exploration_vide() -> None:
         "anomalies": 0,
     }
     assert app.lignes_pages_exploration({}) == []
+
+
+def test_parser_attendus_exploration() -> None:
+    assert app.parser_attendus_exploration(
+        "titre contient: Accueil\ntexte contient: Bienvenue\nurl contient: /home"
+    ) == [
+        {"type": "titre_contient", "valeur": "Accueil"},
+        {"type": "texte_contient", "valeur": "Bienvenue"},
+        {"type": "url_contient", "valeur": "/home"},
+    ]
+
+
+def test_parser_attendus_refuse_instruction_non_reconnue() -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="Ligne 1 invalide"):
+        app.parser_attendus_exploration("cliquer: Acheter")

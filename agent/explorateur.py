@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from playwright.sync_api import Page, sync_playwright
 
@@ -54,6 +54,12 @@ class ProprieteNonVerifiee(ErreurExploration):
 
 
 @dataclass(frozen=True)
+class AttenduPersonnalise:
+    type: Literal["titre_contient", "texte_contient", "url_contient"]
+    valeur: str
+
+
+@dataclass(frozen=True)
 class OptionsExploration:
     """Limites et temporisations d'une exploration."""
 
@@ -65,6 +71,7 @@ class OptionsExploration:
     delai_liens_s: float = 0.25
     captures_dir: Path | None = None
     headless: bool = True
+    attendus: tuple[AttenduPersonnalise, ...] = ()
 
     def __post_init__(self) -> None:
         if self.profondeur < 0:
@@ -167,6 +174,10 @@ class ResultatExploration:
                 "timeout_ms": self.options.timeout_ms,
                 "delai_s": self.options.delai_s,
                 "max_liens_par_page": self.options.max_liens_par_page,
+                "attendus": [
+                    {"type": attendu.type, "valeur": attendu.valeur}
+                    for attendu in self.options.attendus
+                ],
             },
             "verification_propriete": {
                 "domaine": self.preuve.domaine,
@@ -470,6 +481,12 @@ class PageExploration:
         except Exception:  # noqa: BLE001
             return ""
 
+    def texte_visible(self) -> str:
+        try:
+            return str(self.page.locator("body").inner_text())
+        except Exception:  # noqa: BLE001
+            return ""
+
     def liens(self) -> list[str]:
         try:
             valeurs = self.page.eval_on_selector_all(
@@ -606,6 +623,36 @@ def _anomalies_images(images: list[dict[str, Any]]) -> tuple[list[str], list[str
     return sans_alt, cassees
 
 
+def _verifier_attendus_personnalises(
+    attendus: tuple[AttenduPersonnalise, ...],
+    titre: str,
+    texte_visible: str,
+    url: str,
+) -> tuple[list[checks.Anomalie], list[dict[str, Any]]]:
+    valeurs = {
+        "titre_contient": titre,
+        "texte_contient": texte_visible,
+        "url_contient": url,
+    }
+    anomalies: list[checks.Anomalie] = []
+    resultats: list[dict[str, Any]] = []
+    for attendu in attendus:
+        observation = valeurs[attendu.type]
+        conforme = attendu.valeur.casefold() in observation.casefold()
+        resultats.append(
+            {"type": attendu.type, "valeur": attendu.valeur, "conforme": conforme}
+        )
+        if not conforme:
+            anomalies.append(
+                checks.Anomalie(
+                    checks.CONTENU_INATTENDU,
+                    f"{attendu.type} non satisfait : {attendu.valeur}",
+                    {"type": attendu.type, "attendu": attendu.valeur},
+                )
+            )
+    return anomalies, resultats
+
+
 def _analyser_page(
     page: PageExploration,
     url: str,
@@ -617,6 +664,12 @@ def _analyser_page(
     statut, url_finale = page.charger(url, options.timeout_ms)
     duree_ms = int((time.perf_counter() - debut) * 1000)
     titre = page.titre()
+    texte_visible = (
+        page.texte_visible()
+        if index == 1
+        and any(attendu.type == "texte_contient" for attendu in options.attendus)
+        else ""
+    )
     liens = page.liens()
     images = page.images()
     sans_alt, cassees = _anomalies_images(images)
@@ -625,6 +678,12 @@ def _analyser_page(
     if _normaliser_url(url_finale) != _normaliser_url(url):
         redirections.append({"depuis": url, "vers": url_finale})
     anomalies: list[checks.Anomalie] = []
+    attendus_personnalises: list[dict[str, Any]] = []
+    if index == 1:
+        anomalies_attendus, attendus_personnalises = _verifier_attendus_personnalises(
+            options.attendus, titre, texte_visible, url_finale
+        )
+        anomalies.extend(anomalies_attendus)
     if statut == 0:
         anomalies.append(
             checks.Anomalie(
@@ -747,6 +806,7 @@ def _analyser_page(
         anomalies=anomalies,
         details={
             "url_finale": url_finale,
+            "attendus_personnalises": attendus_personnalises,
             "erreurs_console": page.erreurs_console,
             "requetes_echouees": page.requetes_echouees,
             "reponses_erreur": page.reponses_erreur,
@@ -797,6 +857,12 @@ def explorer(
                     continue
                 if not robots.autorise(courant):
                     resultat.pages_refusees_robots.append(courant)
+                    if profondeur == 0 and options.attendus:
+                        resultat.interruption = (
+                            "page de depart refusee par robots.txt ; "
+                            "verifications personnalisees non executees"
+                        )
+                        break
                     continue
                 if resultat.pages:
                     time.sleep(options.delai_s)
@@ -836,6 +902,11 @@ def explorer(
                         continue
                     vus.add(lien)
                     file.append((lien, profondeur + 1))
+            if options.attendus and not resultat.pages and not resultat.interruption:
+                resultat.interruption = (
+                    "page de depart non chargee ; "
+                    "verifications personnalisees non executees"
+                )
     except Exception as erreur:  # noqa: BLE001 - le rapport partiel reste ecrit
         resultat.interruption = _message_erreur(erreur)
     resultat.duree_ms = int((time.perf_counter() - debut) * 1000)
@@ -856,16 +927,18 @@ def _lien_relatif(chemin: str | Path, base: Path) -> str:
 def ecrire_rapport_exploration(
     resultat: ResultatExploration, dossier: Path
 ) -> dict[str, Any]:
-    """Ecrit le rapport JSON, Markdown et HTML d'une exploration."""
+    """Ecrit le rapport JSON, Markdown, HTML et PDF d'une exploration."""
     dossier = Path(dossier)
     chemin_json = dossier / "exploration.json"
     chemin_md = dossier / "exploration.md"
     chemin_html = dossier / "exploration.html"
+    chemin_pdf = dossier / "exploration.pdf"
     rapport = resultat.vers_dict()
     rapport["fichiers"] = {
         "json": str(chemin_json),
         "markdown": str(chemin_md),
         "html": str(chemin_html),
+        "pdf": str(chemin_pdf),
     }
     dossier.mkdir(parents=True, exist_ok=True)
     chemin_json.write_text(
@@ -873,6 +946,14 @@ def ecrire_rapport_exploration(
     )
     chemin_md.write_text(rendre_markdown_exploration(rapport, chemin_md), encoding="utf-8")
     chemin_html.write_text(rendre_html_exploration(rapport, chemin_html), encoding="utf-8")
+    try:
+        from agent.report import _rendre_pdf_depuis_html
+
+        _rendre_pdf_depuis_html(chemin_html, chemin_pdf)
+    except Exception as erreur:  # noqa: BLE001
+        rapport["avertissements_rapport"] = [
+            f"PDF non genere : {erreur.__class__.__name__}"
+        ]
     return rapport
 
 
@@ -904,6 +985,34 @@ def rendre_markdown_exploration(rapport: dict[str, Any], chemin: Path) -> str:
             f"| Ressources non explorees | {resume.get('ressources_non_explorees', 0)} |",
             f"| Erreurs de navigation | {resume.get('erreurs_navigation', 0)} |",
             f"| Anomalies | {resume.get('anomalies', 0)} |",
+            "",
+            "## Verifications personnalisees",
+            "",
+        ]
+    )
+    verifications = [
+        attendu
+        for page in rapport.get("pages", [])
+        for attendu in (page.get("details") or {}).get(
+            "attendus_personnalises", []
+        )
+    ]
+    if verifications:
+        lignes.extend(
+            [
+                "| Resultat | Critere | Valeur |",
+                "|---|---|---|",
+                *[
+                    f"| {'conforme' if item.get('conforme') else 'non conforme'} "
+                    f"| {_md(item.get('type', ''))} | {_md(item.get('valeur', ''))} |"
+                    for item in verifications
+                ],
+            ]
+        )
+    else:
+        lignes.append("Aucun critere personnalise.")
+    lignes.extend(
+        [
             "",
             "## Pages",
             "",
@@ -1031,6 +1140,17 @@ def rendre_html_exploration(rapport: dict[str, Any], chemin: Path) -> str:
         f"<tr><td>{_html_texte(cle)}</td><td>{valeur}</td></tr>"
         for cle, valeur in (rapport.get("anomalies_par_categorie") or {}).items()
     )
+    lignes_attendus = "".join(
+        "<tr>"
+        f"<td>{'conforme' if item.get('conforme') else 'non conforme'}</td>"
+        f"<td>{_html_texte(item.get('type', ''))}</td>"
+        f"<td>{_html_texte(item.get('valeur', ''))}</td>"
+        "</tr>"
+        for page in rapport.get("pages", [])
+        for item in (page.get("details") or {}).get(
+            "attendus_personnalises", []
+        )
+    )
     details = "".join(
         f"<h3>{_html_texte(page.get('url', '?'))}</h3><ul>"
         + "".join(
@@ -1124,6 +1244,10 @@ Duree totale : {resume.get('duree_ms', 0)} ms</p>
 <li>Erreurs de navigation : {resume.get('erreurs_navigation', 0)}</li>
 <li>Anomalies : {resume.get('anomalies', 0)}</li>
 </ul>
+<h2>Verifications personnalisees</h2>
+<table><thead><tr><th>Resultat</th><th>Critere</th><th>Valeur</th></tr></thead>
+<tbody>{lignes_attendus or '<tr><td colspan="3">Aucun critere personnalise.</td></tr>'}</tbody>
+</table>
 <h2>Pages</h2>
 <table><thead><tr><th>URL</th><th>Statut</th><th>Titre</th><th>Duree (ms)</th>
 <th>Anomalies</th><th>Capture</th></tr></thead>

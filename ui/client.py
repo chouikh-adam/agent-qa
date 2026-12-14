@@ -95,6 +95,7 @@ def lancer_exploration(
     max_pages: int = 20,
     timeout_ms: int = 30000,
     captures: bool = True,
+    attendus: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Cree une exploration avec POST /explorations."""
     charge = {
@@ -103,10 +104,23 @@ def lancer_exploration(
         "max_pages": max_pages,
         "timeout_ms": timeout_ms,
         "captures": captures,
+        "attendus": attendus or [],
     }
     resultat = _requete("POST", base_url.rstrip("/") + "/explorations", charge)
     if not isinstance(resultat, dict):
         raise ErreurClient("Objet JSON attendu depuis /explorations")
+    return resultat
+
+
+def preparer_verification(base_url: str, url: str) -> dict[str, Any]:
+    """Obtient le jeton à publier pour prouver le contrôle du domaine."""
+    resultat = _requete(
+        "POST",
+        base_url.rstrip("/") + "/verification",
+        {"url": url},
+    )
+    if not isinstance(resultat, dict):
+        raise ErreurClient("Objet JSON attendu depuis /verification")
     return resultat
 
 

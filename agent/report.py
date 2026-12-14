@@ -1,4 +1,4 @@
-"""Ecriture des rapports JSON, Markdown et HTML et calcul des metriques."""
+"""Ecriture des rapports JSON, Markdown, HTML et PDF et calcul des metriques."""
 from __future__ import annotations
 
 import html
@@ -306,6 +306,12 @@ th {{ background: #f3f4f6; }}
 .resume {{ display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)); gap: .8rem; }}
 .carte {{ border: 1px solid #d1d5db; border-radius: .4rem; padding: .8rem; }}
 .carte strong {{ display: block; font-size: 1.5rem; }}
+@page {{ size: A4; margin: 12mm; }}
+@media print {{
+  body {{ margin: 0; }}
+  .resume {{ grid-template-columns: repeat(4, minmax(0, 1fr)); }}
+  table, tr, td, th {{ break-inside: avoid; }}
+}}
 </style>
 </head>
 <body>
@@ -338,15 +344,39 @@ th {{ background: #f3f4f6; }}
 """
 
 
+def _rendre_pdf_depuis_html(chemin_html: Path, chemin_pdf: Path) -> None:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        navigateur = playwright.chromium.launch(headless=True)
+        try:
+            page = navigateur.new_page()
+            page.goto(chemin_html.resolve().as_uri(), wait_until="load", timeout=30000)
+            page.pdf(
+                path=str(chemin_pdf),
+                format="A4",
+                print_background=True,
+                margin={
+                    "top": "12mm",
+                    "bottom": "12mm",
+                    "left": "12mm",
+                    "right": "12mm",
+                },
+            )
+        finally:
+            navigateur.close()
+
+
 def ecrire_rapport(
     resultats: list[ResultatScenario],
     chemin: Path,
     cible: Cible | None = None,
     metadonnees: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Ecrit le rapport en JSON, Markdown et HTML, puis renvoie son contenu."""
+    """Ecrit le rapport en JSON, Markdown, HTML et PDF, puis renvoie son contenu."""
     chemin_markdown = chemin.with_suffix(".md")
     chemin_html = chemin.with_suffix(".html")
+    chemin_pdf = chemin.with_suffix(".pdf")
     rapport: dict[str, Any] = {
         "genere_le": maintenant_iso(),
         "cible": _cible_vers_dict(cible),
@@ -357,6 +387,7 @@ def ecrire_rapport(
             "json": str(chemin),
             "markdown": str(chemin_markdown),
             "html": str(chemin_html),
+            "pdf": str(chemin_pdf),
         },
     }
     rapport["verdict"] = _verdict(rapport)
@@ -371,6 +402,12 @@ def ecrire_rapport(
         rendre_markdown(rapport, chemin_markdown), encoding="utf-8"
     )
     chemin_html.write_text(rendre_html(rapport, chemin_html), encoding="utf-8")
+    try:
+        _rendre_pdf_depuis_html(chemin_html, chemin_pdf)
+    except Exception as erreur:  # noqa: BLE001 - le rapport reste exploitable
+        rapport["avertissements_rapport"] = [
+            f"PDF non genere : {erreur.__class__.__name__}"
+        ]
     return rapport
 
 
