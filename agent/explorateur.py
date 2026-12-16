@@ -1117,6 +1117,9 @@ def _html_texte(valeur: Any) -> str:
 
 
 def rendre_html_exploration(rapport: dict[str, Any], chemin: Path) -> str:
+    from agent.explications import STYLE as STYLE_EXPLICATIONS
+    from agent.explications import section_exploration
+
     resume = rapport.get("resume") or {}
     lignes_pages = []
     for page in rapport.get("pages", []):
@@ -1226,6 +1229,7 @@ h1, h2, h3 {{ color: #111827; }}
 table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; }}
 th, td {{ border: 1px solid #d1d5db; padding: .45rem .6rem; text-align: left; }}
 th {{ background: #f3f4f6; }}
+{STYLE_EXPLICATIONS}
 </style>
 </head>
 <body>
@@ -1235,6 +1239,7 @@ Verification de propriete :
 {_html_texte((rapport.get('verification_propriete') or {}).get('methode', '?'))}<br>
 Duree totale : {resume.get('duree_ms', 0)} ms</p>
 {interruption}
+{section_exploration(rapport, chemin)}
 <h2>Resume</h2>
 <ul>
 <li>Pages visitees : {resume.get('pages_visitees', 0)}</li>

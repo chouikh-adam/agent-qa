@@ -228,6 +228,9 @@ def _html_capture(capture: Any, rapport_chemin: Path) -> str:
 
 def rendre_html(rapport: dict[str, Any], chemin: Path) -> str:
     """Produit un rapport HTML autonome, avec styles integres."""
+    from agent.explications import STYLE as STYLE_EXPLICATIONS
+    from agent.explications import section_run
+
     resume = rapport.get("resume") or {}
     verdict = _verdict(rapport)
     classes_verdict = "ok" if verdict == "conforme" else "ko"
@@ -306,6 +309,7 @@ th {{ background: #f3f4f6; }}
 .resume {{ display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)); gap: .8rem; }}
 .carte {{ border: 1px solid #d1d5db; border-radius: .4rem; padding: .8rem; }}
 .carte strong {{ display: block; font-size: 1.5rem; }}
+{STYLE_EXPLICATIONS}
 @page {{ size: A4; margin: 12mm; }}
 @media print {{
   body {{ margin: 0; }}
@@ -325,6 +329,7 @@ th {{ background: #f3f4f6; }}
 <div class="carte">Anomalies<strong>{resume.get('anomalies', 0)}</strong></div>
 <div class="carte">Avertissements<strong>{resume.get('avertissements', 0)}</strong></div>
 </div>
+{section_run(rapport)}
 <h2>Scenarios</h2>
 <table>
 <thead><tr><th>ID</th><th>Nom</th><th>Type</th><th>Verdict</th><th>Duree (ms)</th>
